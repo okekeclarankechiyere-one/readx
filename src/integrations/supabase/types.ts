@@ -938,9 +938,77 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_adjust_wallet: {
+        Args: {
+          p_amount_kobo: number
+          p_note: string
+          p_target?: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      admin_stats: { Args: never; Returns: Json }
+      author_stats: { Args: { p_author: string }; Returns: Json }
+      become_author: { Args: never; Returns: undefined }
       can_access_book: {
         Args: { _book_id: string; _user_id: string }
         Returns: boolean
+      }
+      create_deposit: {
+        Args: {
+          p_amount_kobo: number
+          p_proof_url?: string
+          p_sender_name?: string
+        }
+        Returns: {
+          account_name: string
+          account_number: string
+          admin_note: string | null
+          amount_kobo: number
+          bank_name: string
+          created_at: string
+          id: string
+          method: string
+          proof_url: string | null
+          reference: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sender_name: string | null
+          status: Database["public"]["Enums"]["deposit_status"]
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "deposits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      ensure_profile: {
+        Args: { p_full_name?: string; p_ref_code?: string; p_username?: string }
+        Returns: {
+          avatar_url: string | null
+          bio: string | null
+          country: string | null
+          created_at: string
+          favourite_genres: string[]
+          full_name: string
+          id: string
+          is_author: boolean
+          onboarded: boolean
+          reading_prefs: Json
+          referral_code: string
+          referred_by: string | null
+          suspended: boolean
+          updated_at: string
+          username: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       has_role: {
         Args: {
@@ -949,9 +1017,98 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_reads: { Args: { p_book_id: string }; Returns: undefined }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      ledger_move: {
+        Args: {
+          _amount: number
+          _desc: string
+          _meta?: Json
+          _type: Database["public"]["Enums"]["txn_type"]
+          _user: string
+          _wallet_field?: string
+        }
+        Returns: string
+      }
+      log_action: {
+        Args: { _action: string; _meta: Json; _tid: string; _ttype: string }
+        Returns: undefined
+      }
+      mark_all_notifications_read: { Args: never; Returns: undefined }
+      moderate_book: {
+        Args: {
+          p_book_id: string
+          p_reason?: string
+          p_status: Database["public"]["Enums"]["book_status"]
+        }
+        Returns: undefined
+      }
+      notify: {
+        Args: {
+          _body: string
+          _link: string
+          _title: string
+          _type: string
+          _user: string
+        }
+        Returns: undefined
+      }
+      process_withdrawal: {
+        Args: {
+          p_id: string
+          p_note?: string
+          p_status: Database["public"]["Enums"]["withdrawal_status"]
+        }
+        Returns: undefined
+      }
+      purchase_book: { Args: { p_book_id: string }; Returns: Json }
+      request_withdrawal: {
+        Args: {
+          p_account_name: string
+          p_account_number: string
+          p_amount_kobo: number
+          p_bank: string
+        }
+        Returns: {
+          account_name: string
+          account_number: string
+          admin_note: string | null
+          amount_kobo: number
+          bank_name: string
+          created_at: string
+          id: string
+          reference: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["withdrawal_status"]
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "withdrawals"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      review_deposit: {
+        Args: { p_approve: boolean; p_id: string; p_note?: string }
+        Returns: undefined
+      }
+      set_user_role: {
+        Args: {
+          p_grant: boolean
+          p_role: Database["public"]["Enums"]["app_role"]
+          p_user: string
+        }
+        Returns: undefined
+      }
+      set_user_suspended: {
+        Args: { p_suspended: boolean; p_user: string }
+        Returns: undefined
+      }
       setting_num: { Args: { _default: number; _key: string }; Returns: number }
+      submit_book: { Args: { p_book_id: string }; Returns: undefined }
     }
     Enums: {
       app_role: "user" | "author" | "moderator" | "admin" | "super_admin"
