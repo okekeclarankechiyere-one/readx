@@ -1,0 +1,267 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, List, Loader2, Lock } from "lucide-react";
+import { toast } from "sonner";
+import { RequireAuth } from "@/components/RequireAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { useSession } from "@/hooks/useAuth";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { readingTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/read/$bookId")({
+  head: () => ({
+    meta: [
+      { title: "Reader — ReadX" },
+      { name: "description", content: "Read your novel chapter by chapter with progress saving on ReadX." },
+      { property: "og:title", content: "Reader — ReadX" },
+      { property: "og:description", content: "Chapter-by-chapter reading with saved progress." },
+      { property: "og:type", content: "article" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: () => (
+    <RequireAuth>
+      <ReaderPage />
+    </RequireAuth>
+  ),
+});
+
+type Chapter = {
+  id: string;
+  chapter_number: number;
+  title: string;
+  content: string;
+  word_count: number;
+};
+
+function ReaderPage() {
+  const { bookId } = Route.useParams();
+  const { user } = useSession();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [index, setIndex] = useState(0);
+  const [fontSize, setFontSize] = useState(17);
+
+  const book = useQuery({
+    queryKey: ["book", bookId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("books")
+        .select("id,title,author_id,is_free,price_kobo,status")
+        .eq("id", bookId)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const chapters = useQuery({
+    queryKey: ["reader-chapters", bookId, user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("chapters")
+        .select("id,chapter_number,title,content,word_count")
+        .eq("book_id", bookId)
+        .eq("is_published", true)
+        .order("chapter_number");
+      if (error) throw error;
+      return (data ?? []) as Chapter[];
+    },
+  });
+
+  const progress = useQuery({
+    queryKey: ["progress-one", bookId, user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("reading_progress")
+        .select("chapter_number")
+        .eq("book_id", bookId)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const list = chapters.data ?? [];
+  const current = list[index];
+
+  useEffect(() => {
+    if (!progress.data || !list.length) return;
+    const i = list.findIndex((c) => c.chapter_number === progress.data!.chapter_number);
+    if (i > 0) setIndex(i);
+  }, [progress.data, list.length]);
+
+  const save = useMutation({
+    mutationFn: async (c: Chapter) => {
+      if (!user) return;
+      const { error } = await supabase.from("reading_progress").upsert(
+        {
+          user_id: user.id,
+          book_id: bookId,
+          chapter_id: c.id,
+          chapter_number: c.chapter_number,
+          percent: Math.round(((index + 1) / Math.max(1, list.length)) * 100),
+          last_read_at: new Date().toISOString(),
+          completed: index + 1 >= list.length,
+        },
+        { onConflict: "user_id,book_id" },
+      );
+      if (error) throw error;
+      await supabase.rpc("increment_reads", { p_book_id: bookId });
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["progress"] }),
+  });
+
+  useEffect(() => {
+    if (current) save.mutate(current);
+    window.scrollTo({ top: 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.id]);
+
+  const bookmark = useMutation({
+    mutationFn: async () => {
+      if (!user || !current) return;
+      const { error } = await supabase
+        .from("bookmarks")
+        .insert({ user_id: user.id, book_id: bookId, chapter_id: current.id });
+      if (error) throw error;
+    },
+    onSuccess: () => toast.success("Bookmark added"),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const paragraphs = useMemo(() => (current?.content ?? "").split(/\n{2,}|\n/).filter(Boolean), [current?.content]);
+
+  if (chapters.isLoading || book.isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!list.length) {
+    return (
+      <div className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-4 px-6 text-center">
+        <Lock className="h-8 w-8 text-primary" />
+        <h1 className="font-display text-xl font-bold">No readable chapters</h1>
+        <p className="text-sm text-muted-foreground">
+          You may need to buy this novel, or the author hasn't published chapters yet.
+        </p>
+        <Button onClick={() => navigate({ to: "/book/$bookId", params: { bookId } })}>Back to novel</Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 py-3">
+          <Link
+            to="/book/$bookId"
+            params={{ bookId }}
+            className="rounded-full p-2 text-muted-foreground hover:text-foreground"
+            aria-label="Back to novel"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <div className="min-w-0 flex-1">
+            <p className="line-clamp-1 text-xs text-muted-foreground">{book.data?.title}</p>
+            <p className="line-clamp-1 text-sm font-semibold">
+              Ch {current?.chapter_number}. {current?.title}
+            </p>
+          </div>
+          <button
+            onClick={() => bookmark.mutate()}
+            className="rounded-full p-2 text-muted-foreground hover:text-primary"
+            aria-label="Bookmark chapter"
+          >
+            <Bookmark className="h-5 w-5" />
+          </button>
+          <Sheet>
+            <SheetTrigger asChild>
+              <button className="rounded-full p-2 text-muted-foreground hover:text-foreground" aria-label="Chapters">
+                <List className="h-5 w-5" />
+              </button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-80">
+              <SheetHeader>
+                <SheetTitle>Chapters</SheetTitle>
+              </SheetHeader>
+              <div className="mt-4 space-y-1 overflow-y-auto pb-10">
+                {list.map((c, i) => (
+                  <button
+                    key={c.id}
+                    onClick={() => setIndex(i)}
+                    className={cn(
+                      "block w-full rounded-xl px-3 py-2 text-left text-sm",
+                      i === index ? "bg-primary/15 text-primary" : "hover:bg-secondary",
+                    )}
+                  >
+                    <span className="font-semibold">Ch {c.chapter_number}.</span> {c.title}
+                    <span className="ml-1 text-[0.65rem] text-muted-foreground">{readingTime(c.word_count)}</span>
+                  </button>
+                ))}
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
+        <div className="h-0.5 bg-secondary">
+          <div
+            className="h-full bg-primary transition-all"
+            style={{ width: `${((index + 1) / list.length) * 100}%` }}
+          />
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-2xl px-5 pb-32 pt-6">
+        <div className="mb-6 flex items-center justify-between">
+          <h1 className="font-display text-2xl font-bold leading-tight">{current?.title}</h1>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setFontSize((f) => Math.max(14, f - 1))}
+              className="rounded-lg border border-border px-2 py-1 text-xs"
+              aria-label="Smaller text"
+            >
+              A-
+            </button>
+            <button
+              onClick={() => setFontSize((f) => Math.min(24, f + 1))}
+              className="rounded-lg border border-border px-2 py-1 text-xs"
+              aria-label="Larger text"
+            >
+              A+
+            </button>
+          </div>
+        </div>
+        <article className="space-y-5 text-foreground/90" style={{ fontSize, lineHeight: 1.8 }}>
+          {paragraphs.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+        </article>
+      </main>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <Button variant="secondary" disabled={index === 0} onClick={() => setIndex((i) => i - 1)} className="gap-1">
+            <ChevronLeft className="h-4 w-4" /> Prev
+          </Button>
+          <span className="text-xs text-muted-foreground">
+            {index + 1} / {list.length}
+          </span>
+          <Button
+            disabled={index + 1 >= list.length}
+            onClick={() => setIndex((i) => i + 1)}
+            className="gap-1"
+          >
+            Next <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
