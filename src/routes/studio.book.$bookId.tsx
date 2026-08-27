@@ -1,0 +1,354 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Loader2, Plus, Send, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { RequireAuth } from "@/components/RequireAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { useSession } from "@/hooks/useAuth";
+import { fetchGenres } from "@/lib/queries";
+import { uploadFile } from "@/lib/storage";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { naira, toKobo } from "@/lib/format";
+
+export const Route = createFileRoute("/studio/book/$bookId")({
+  head: () => ({
+    meta: [
+      { title: "Edit novel — ReadX Studio" },
+      { name: "description", content: "Edit your ReadX novel details, cover, pricing and chapters before publishing." },
+      { property: "og:title", content: "Edit novel — ReadX Studio" },
+      { property: "og:description", content: "Manage your novel's metadata and chapter list." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: () => (
+    <RequireAuth>
+      <EditBookPage />
+    </RequireAuth>
+  ),
+});
+
+function EditBookPage() {
+  const { bookId } = Route.useParams();
+  const { user } = useSession();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+
+  const book = useQuery({
+    queryKey: ["studio-book", bookId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("books").select("*").eq("id", bookId).single();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const genres = useQuery({ queryKey: ["genres"], queryFn: fetchGenres });
+
+  const chapters = useQuery({
+    queryKey: ["studio-chapters", bookId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("chapters")
+        .select("id,title,chapter_number,word_count,is_published")
+        .eq("book_id", bookId)
+        .order("chapter_number");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const [form, setForm] = useState({
+    title: "",
+    subtitle: "",
+    description: "",
+    genre: "",
+    tags: "",
+    language: "English",
+    age_rating: "13+",
+    is_free: true,
+    price: "0",
+  });
+
+  useEffect(() => {
+    const b = book.data;
+    if (!b) return;
+    setForm({
+      title: b.title,
+      subtitle: b.subtitle ?? "",
+      description: b.description ?? "",
+      genre: b.genre,
+      tags: (b.tags ?? []).join(", "),
+      language: b.language,
+      age_rating: b.age_rating,
+      is_free: b.is_free,
+      price: String((b.price_kobo ?? 0) / 100),
+    });
+  }, [book.data]);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from("books")
+        .update({
+          title: form.title.trim(),
+          subtitle: form.subtitle.trim() || null,
+          description: form.description.trim(),
+          genre: form.genre,
+          tags: form.tags
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean),
+          language: form.language,
+          age_rating: form.age_rating,
+          is_free: form.is_free,
+          price_kobo: form.is_free ? 0 : toKobo(form.price),
+        })
+        .eq("id", bookId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Saved");
+      qc.invalidateQueries({ queryKey: ["studio-book", bookId] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const uploadCover = useMutation({
+    mutationFn: async (file: File) => {
+      const path = await uploadFile("covers", user!.id, file);
+      const { error } = await supabase.from("books").update({ cover_url: path }).eq("id", bookId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Cover updated");
+      qc.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const submitForReview = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc("submit_book", { p_book_id: bookId });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Submitted for review");
+      qc.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const addChapter = useMutation({
+    mutationFn: async () => {
+      const next = (chapters.data?.length ?? 0) + 1;
+      const { error } = await supabase.from("chapters").insert({
+        book_id: bookId,
+        chapter_number: next,
+        title: `Chapter ${next}`,
+        content: "",
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["studio-chapters", bookId] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const deleteBook = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("books").delete().eq("id", bookId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Novel deleted");
+      navigate({ to: "/studio" });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const b = book.data;
+
+  return (
+    <div className="min-h-screen bg-background pb-16">
+      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-lg items-center gap-3 px-4 py-3">
+          <Link to="/studio" className="rounded-full p-1.5 text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <h1 className="font-display truncate text-lg font-bold">{b?.title ?? "Novel"}</h1>
+          {b && <Badge className="ml-auto shrink-0">{b.status.replaceAll("_", " ")}</Badge>}
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-lg px-4 py-4">
+        {b?.status === "rejected" && b.rejection_reason && (
+          <p className="mb-4 rounded-2xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            Rejected: {b.rejection_reason}
+          </p>
+        )}
+
+        <Tabs defaultValue="details">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="details">Details</TabsTrigger>
+            <TabsTrigger value="chapters">Chapters</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="details" className="mt-4 space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="b-title">Title</Label>
+              <Input id="b-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="b-sub">Subtitle</Label>
+              <Input
+                id="b-sub"
+                value={form.subtitle}
+                onChange={(e) => setForm({ ...form, subtitle: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="b-desc">Synopsis</Label>
+              <Textarea
+                id="b-desc"
+                rows={5}
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="b-genre">Genre</Label>
+              <select
+                id="b-genre"
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={form.genre}
+                onChange={(e) => setForm({ ...form, genre: e.target.value })}
+              >
+                {(genres.data ?? []).map((g) => (
+                  <option key={g.slug ?? g.name} value={g.name}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="b-tags">Tags (comma separated)</Label>
+              <Input id="b-tags" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="b-lang">Language</Label>
+                <Input
+                  id="b-lang"
+                  value={form.language}
+                  onChange={(e) => setForm({ ...form, language: e.target.value })}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="b-age">Age rating</Label>
+                <Input
+                  id="b-age"
+                  value={form.age_rating}
+                  onChange={(e) => setForm({ ...form, age_rating: e.target.value })}
+                />
+              </div>
+            </div>
+            <div className="glass flex items-center justify-between rounded-2xl p-3">
+              <div>
+                <p className="text-sm font-semibold">Free to read</p>
+                <p className="text-[0.7rem] text-muted-foreground">Turn off to charge readers per novel</p>
+              </div>
+              <Switch checked={form.is_free} onCheckedChange={(v) => setForm({ ...form, is_free: v })} />
+            </div>
+            {!form.is_free && (
+              <div className="space-y-1.5">
+                <Label htmlFor="b-price">Price (₦)</Label>
+                <Input
+                  id="b-price"
+                  inputMode="decimal"
+                  value={form.price}
+                  onChange={(e) => setForm({ ...form, price: e.target.value })}
+                />
+                <p className="text-[0.7rem] text-muted-foreground">Readers pay {naira(toKobo(form.price))}</p>
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="b-cover">Cover image</Label>
+              <Input
+                id="b-cover"
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) uploadCover.mutate(f);
+                }}
+              />
+            </div>
+
+            <Button className="w-full" onClick={() => save.mutate()} disabled={save.isPending}>
+              {save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save changes
+            </Button>
+            {(b?.status === "draft" || b?.status === "rejected" || b?.status === "unpublished") && (
+              <Button
+                variant="secondary"
+                className="w-full"
+                onClick={() => submitForReview.mutate()}
+                disabled={submitForReview.isPending}
+              >
+                <Send className="mr-2 h-4 w-4" /> Submit for review
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              className="w-full text-destructive"
+              onClick={() => {
+                if (confirm("Delete this novel and all its chapters?")) deleteBook.mutate();
+              }}
+            >
+              <Trash2 className="mr-2 h-4 w-4" /> Delete novel
+            </Button>
+          </TabsContent>
+
+          <TabsContent value="chapters" className="mt-4">
+            <Button className="w-full" onClick={() => addChapter.mutate()} disabled={addChapter.isPending}>
+              <Plus className="mr-2 h-4 w-4" /> Add chapter
+            </Button>
+            <div className="mt-3 space-y-2">
+              {!chapters.data?.length ? (
+                <p className="glass rounded-2xl p-6 text-center text-sm text-muted-foreground">
+                  No chapters yet. Add your first one.
+                </p>
+              ) : (
+                chapters.data.map((c) => (
+                  <Link
+                    key={c.id}
+                    to="/studio/chapter/$chapterId"
+                    params={{ chapterId: c.id }}
+                    className="glass flex items-center justify-between gap-3 rounded-2xl p-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">
+                        {c.chapter_number}. {c.title}
+                      </p>
+                      <p className="text-[0.7rem] text-muted-foreground">{c.word_count} words</p>
+                    </div>
+                    <Badge variant={c.is_published ? "default" : "outline"}>
+                      {c.is_published ? "Published" : "Draft"}
+                    </Badge>
+                  </Link>
+                ))
+              )}
+            </div>
+          </TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  );
+}
