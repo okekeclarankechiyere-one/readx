@@ -90,13 +90,8 @@ function AuthPage() {
     await bootstrap();
   }
 
-  async function google() {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin },
-    });
-    if (error) toast.error(error.message);
-  }
+
+
 
   return (
     <div className="relative flex min-h-screen flex-col justify-center overflow-hidden px-5 py-10">
