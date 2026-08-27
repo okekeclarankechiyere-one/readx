@@ -17,8 +17,11 @@ import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as BookBookIdRouteImport } from './routes/book.$bookId'
 import { Route as ReadBookIdRouteImport } from './routes/read.$bookId'
+import { Route as StudioIndexRouteImport } from './routes/studio.index'
 import { Route as WalletIndexRouteImport } from './routes/wallet.index'
 import { Route as WalletDepositRouteImport } from './routes/wallet.deposit'
+import { Route as WalletWithdrawRouteImport } from './routes/wallet.withdraw'
+import { Route as StudioBookBookIdRouteImport } from './routes/studio.book.$bookId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -60,6 +63,11 @@ const ReadBookIdRoute = ReadBookIdRouteImport.update({
   path: '/read/$bookId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudioIndexRoute = StudioIndexRouteImport.update({
+  id: '/studio/',
+  path: '/studio/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WalletIndexRoute = WalletIndexRouteImport.update({
   id: '/wallet/',
   path: '/wallet/',
@@ -68,6 +76,16 @@ const WalletIndexRoute = WalletIndexRouteImport.update({
 const WalletDepositRoute = WalletDepositRouteImport.update({
   id: '/wallet/deposit',
   path: '/wallet/deposit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WalletWithdrawRoute = WalletWithdrawRouteImport.update({
+  id: '/wallet/withdraw',
+  path: '/wallet/withdraw',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudioBookBookIdRoute = StudioBookBookIdRouteImport.update({
+  id: '/studio/book/$bookId',
+  path: '/studio/book/$bookId',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -81,7 +99,10 @@ export interface FileRoutesByFullPath {
   '/book/$bookId': typeof BookBookIdRoute
   '/read/$bookId': typeof ReadBookIdRoute
   '/wallet/deposit': typeof WalletDepositRoute
+  '/wallet/withdraw': typeof WalletWithdrawRoute
+  '/studio/': typeof StudioIndexRoute
   '/wallet/': typeof WalletIndexRoute
+  '/studio/book/$bookId': typeof StudioBookBookIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -93,7 +114,10 @@ export interface FileRoutesByTo {
   '/book/$bookId': typeof BookBookIdRoute
   '/read/$bookId': typeof ReadBookIdRoute
   '/wallet/deposit': typeof WalletDepositRoute
+  '/wallet/withdraw': typeof WalletWithdrawRoute
+  '/studio': typeof StudioIndexRoute
   '/wallet': typeof WalletIndexRoute
+  '/studio/book/$bookId': typeof StudioBookBookIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -106,7 +130,10 @@ export interface FileRoutesById {
   '/book/$bookId': typeof BookBookIdRoute
   '/read/$bookId': typeof ReadBookIdRoute
   '/wallet/deposit': typeof WalletDepositRoute
+  '/wallet/withdraw': typeof WalletWithdrawRoute
+  '/studio/': typeof StudioIndexRoute
   '/wallet/': typeof WalletIndexRoute
+  '/studio/book/$bookId': typeof StudioBookBookIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -120,7 +147,10 @@ export interface FileRouteTypes {
     | '/book/$bookId'
     | '/read/$bookId'
     | '/wallet/deposit'
+    | '/wallet/withdraw'
+    | '/studio/'
     | '/wallet/'
+    | '/studio/book/$bookId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -132,7 +162,10 @@ export interface FileRouteTypes {
     | '/book/$bookId'
     | '/read/$bookId'
     | '/wallet/deposit'
+    | '/wallet/withdraw'
+    | '/studio'
     | '/wallet'
+    | '/studio/book/$bookId'
   id:
     | '__root__'
     | '/'
@@ -144,7 +177,10 @@ export interface FileRouteTypes {
     | '/book/$bookId'
     | '/read/$bookId'
     | '/wallet/deposit'
+    | '/wallet/withdraw'
+    | '/studio/'
     | '/wallet/'
+    | '/studio/book/$bookId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -157,7 +193,10 @@ export interface RootRouteChildren {
   BookBookIdRoute: typeof BookBookIdRoute
   ReadBookIdRoute: typeof ReadBookIdRoute
   WalletDepositRoute: typeof WalletDepositRoute
+  WalletWithdrawRoute: typeof WalletWithdrawRoute
+  StudioIndexRoute: typeof StudioIndexRoute
   WalletIndexRoute: typeof WalletIndexRoute
+  StudioBookBookIdRoute: typeof StudioBookBookIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -218,6 +257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReadBookIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/studio/': {
+      id: '/studio/'
+      path: '/studio'
+      fullPath: '/studio/'
+      preLoaderRoute: typeof StudioIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/wallet/': {
       id: '/wallet/'
       path: '/wallet'
@@ -230,6 +276,20 @@ declare module '@tanstack/react-router' {
       path: '/wallet/deposit'
       fullPath: '/wallet/deposit'
       preLoaderRoute: typeof WalletDepositRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wallet/withdraw': {
+      id: '/wallet/withdraw'
+      path: '/wallet/withdraw'
+      fullPath: '/wallet/withdraw'
+      preLoaderRoute: typeof WalletWithdrawRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/studio/book/$bookId': {
+      id: '/studio/book/$bookId'
+      path: '/studio/book/$bookId'
+      fullPath: '/studio/book/$bookId'
+      preLoaderRoute: typeof StudioBookBookIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -245,7 +305,10 @@ const rootRouteChildren: RootRouteChildren = {
   BookBookIdRoute: BookBookIdRoute,
   ReadBookIdRoute: ReadBookIdRoute,
   WalletDepositRoute: WalletDepositRoute,
+  WalletWithdrawRoute: WalletWithdrawRoute,
+  StudioIndexRoute: StudioIndexRoute,
   WalletIndexRoute: WalletIndexRoute,
+  StudioBookBookIdRoute: StudioBookBookIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
