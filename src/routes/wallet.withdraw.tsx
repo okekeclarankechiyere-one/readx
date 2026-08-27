@@ -170,7 +170,7 @@ function WithdrawPage() {
                   </div>
                   <Badge
                     variant={
-                      w.status === "PAID" ? "default" : w.status === "REJECTED" ? "destructive" : "secondary"
+                      w.status === "COMPLETED" ? "default" : w.status === "REJECTED" ? "destructive" : "secondary"
                     }
                   >
                     {w.status}
