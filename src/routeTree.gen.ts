@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as LibraryRouteImport } from './routes/library'
@@ -22,10 +23,16 @@ import { Route as WalletIndexRouteImport } from './routes/wallet.index'
 import { Route as WalletDepositRouteImport } from './routes/wallet.deposit'
 import { Route as WalletWithdrawRouteImport } from './routes/wallet.withdraw'
 import { Route as StudioBookBookIdRouteImport } from './routes/studio.book.$bookId'
+import { Route as StudioChapterChapterIdRouteImport } from './routes/studio.chapter.$chapterId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -88,9 +95,15 @@ const StudioBookBookIdRoute = StudioBookBookIdRouteImport.update({
   path: '/studio/book/$bookId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudioChapterChapterIdRoute = StudioChapterChapterIdRouteImport.update({
+  id: '/studio/chapter/$chapterId',
+  path: '/studio/chapter/$chapterId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/explore': typeof ExploreRoute
   '/library': typeof LibraryRoute
@@ -103,9 +116,11 @@ export interface FileRoutesByFullPath {
   '/studio/': typeof StudioIndexRoute
   '/wallet/': typeof WalletIndexRoute
   '/studio/book/$bookId': typeof StudioBookBookIdRoute
+  '/studio/chapter/$chapterId': typeof StudioChapterChapterIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/explore': typeof ExploreRoute
   '/library': typeof LibraryRoute
@@ -118,10 +133,12 @@ export interface FileRoutesByTo {
   '/studio': typeof StudioIndexRoute
   '/wallet': typeof WalletIndexRoute
   '/studio/book/$bookId': typeof StudioBookBookIdRoute
+  '/studio/chapter/$chapterId': typeof StudioChapterChapterIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/explore': typeof ExploreRoute
   '/library': typeof LibraryRoute
@@ -134,11 +151,13 @@ export interface FileRoutesById {
   '/studio/': typeof StudioIndexRoute
   '/wallet/': typeof WalletIndexRoute
   '/studio/book/$bookId': typeof StudioBookBookIdRoute
+  '/studio/chapter/$chapterId': typeof StudioChapterChapterIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/auth'
     | '/explore'
     | '/library'
@@ -151,9 +170,11 @@ export interface FileRouteTypes {
     | '/studio/'
     | '/wallet/'
     | '/studio/book/$bookId'
+    | '/studio/chapter/$chapterId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin'
     | '/auth'
     | '/explore'
     | '/library'
@@ -166,9 +187,11 @@ export interface FileRouteTypes {
     | '/studio'
     | '/wallet'
     | '/studio/book/$bookId'
+    | '/studio/chapter/$chapterId'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/auth'
     | '/explore'
     | '/library'
@@ -181,10 +204,12 @@ export interface FileRouteTypes {
     | '/studio/'
     | '/wallet/'
     | '/studio/book/$bookId'
+    | '/studio/chapter/$chapterId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
   ExploreRoute: typeof ExploreRoute
   LibraryRoute: typeof LibraryRoute
@@ -197,6 +222,7 @@ export interface RootRouteChildren {
   StudioIndexRoute: typeof StudioIndexRoute
   WalletIndexRoute: typeof WalletIndexRoute
   StudioBookBookIdRoute: typeof StudioBookBookIdRoute
+  StudioChapterChapterIdRoute: typeof StudioChapterChapterIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -206,6 +232,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -292,11 +325,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudioBookBookIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/studio/chapter/$chapterId': {
+      id: '/studio/chapter/$chapterId'
+      path: '/studio/chapter/$chapterId'
+      fullPath: '/studio/chapter/$chapterId'
+      preLoaderRoute: typeof StudioChapterChapterIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
   ExploreRoute: ExploreRoute,
   LibraryRoute: LibraryRoute,
@@ -309,6 +350,7 @@ const rootRouteChildren: RootRouteChildren = {
   StudioIndexRoute: StudioIndexRoute,
   WalletIndexRoute: WalletIndexRoute,
   StudioBookBookIdRoute: StudioBookBookIdRoute,
+  StudioChapterChapterIdRoute: StudioChapterChapterIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
