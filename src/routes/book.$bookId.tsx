@@ -333,10 +333,14 @@ function BookDetail() {
 
       <section className="glass mt-6 rounded-2xl p-4">
         <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
+          <Link
+            to="/author/$authorId"
+            params={{ authorId: b.author_id }}
+            className="min-w-0"
+          >
             <p className="text-sm font-bold">{author?.full_name || author?.username}</p>
             <p className="line-clamp-2 text-[0.7rem] text-muted-foreground">{author?.bio || "ReadX author"}</p>
-          </div>
+          </Link>
           <Button size="sm" variant={following.data ? "secondary" : "default"} className="rounded-full" onClick={() => toggleFollow.mutate()}>
             {following.data ? <Users className="mr-1 h-3.5 w-3.5" /> : <UserPlus className="mr-1 h-3.5 w-3.5" />}
             {following.data ? "Following" : "Follow"}
