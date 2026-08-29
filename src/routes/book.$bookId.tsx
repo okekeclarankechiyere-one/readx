@@ -138,18 +138,20 @@ function BookDetail() {
       return data;
     },
     onSuccess: () => {
-      toast.success("Purchased — happy reading!");
+      setPayOpen(false);
+      toast.success("Payment successful — happy reading!");
       qc.invalidateQueries();
       navigate({ to: "/read/$bookId", params: { bookId } });
     },
     onError: (e: Error) => {
+      setPayOpen(false);
       const m = e.message.includes("INSUFFICIENT")
-        ? "Not enough wallet balance — fund your wallet first."
-        : e.message.replace(/_/g, " ").toLowerCase();
+        ? "Payment failed — insufficient wallet balance."
+        : `Payment failed — ${e.message.replace(/_/g, " ").toLowerCase()}`;
       toast.error(m);
-      if (e.message.includes("INSUFFICIENT")) navigate({ to: "/wallet/deposit" });
     },
   });
+
 
   const toggleSave = useMutation({
     mutationFn: async () => {
