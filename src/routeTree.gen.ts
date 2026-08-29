@@ -16,6 +16,7 @@ import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as LibraryRouteImport } from './routes/library'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as AuthorAuthorIdRouteImport } from './routes/author.$authorId'
 import { Route as BookBookIdRouteImport } from './routes/book.$bookId'
 import { Route as ReadBookIdRouteImport } from './routes/read.$bookId'
 import { Route as StudioIndexRouteImport } from './routes/studio.index'
@@ -58,6 +59,11 @@ const NotificationsRoute = NotificationsRouteImport.update({
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthorAuthorIdRoute = AuthorAuthorIdRouteImport.update({
+  id: '/author/$authorId',
+  path: '/author/$authorId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BookBookIdRoute = BookBookIdRouteImport.update({
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/library': typeof LibraryRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
+  '/author/$authorId': typeof AuthorAuthorIdRoute
   '/book/$bookId': typeof BookBookIdRoute
   '/read/$bookId': typeof ReadBookIdRoute
   '/wallet/deposit': typeof WalletDepositRoute
@@ -126,6 +133,7 @@ export interface FileRoutesByTo {
   '/library': typeof LibraryRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
+  '/author/$authorId': typeof AuthorAuthorIdRoute
   '/book/$bookId': typeof BookBookIdRoute
   '/read/$bookId': typeof ReadBookIdRoute
   '/wallet/deposit': typeof WalletDepositRoute
@@ -144,6 +152,7 @@ export interface FileRoutesById {
   '/library': typeof LibraryRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
+  '/author/$authorId': typeof AuthorAuthorIdRoute
   '/book/$bookId': typeof BookBookIdRoute
   '/read/$bookId': typeof ReadBookIdRoute
   '/wallet/deposit': typeof WalletDepositRoute
@@ -163,6 +172,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/notifications'
     | '/profile'
+    | '/author/$authorId'
     | '/book/$bookId'
     | '/read/$bookId'
     | '/wallet/deposit'
@@ -180,6 +190,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/notifications'
     | '/profile'
+    | '/author/$authorId'
     | '/book/$bookId'
     | '/read/$bookId'
     | '/wallet/deposit'
@@ -197,6 +208,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/notifications'
     | '/profile'
+    | '/author/$authorId'
     | '/book/$bookId'
     | '/read/$bookId'
     | '/wallet/deposit'
@@ -215,6 +227,7 @@ export interface RootRouteChildren {
   LibraryRoute: typeof LibraryRoute
   NotificationsRoute: typeof NotificationsRoute
   ProfileRoute: typeof ProfileRoute
+  AuthorAuthorIdRoute: typeof AuthorAuthorIdRoute
   BookBookIdRoute: typeof BookBookIdRoute
   ReadBookIdRoute: typeof ReadBookIdRoute
   WalletDepositRoute: typeof WalletDepositRoute
@@ -274,6 +287,13 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/author/$authorId': {
+      id: '/author/$authorId'
+      path: '/author/$authorId'
+      fullPath: '/author/$authorId'
+      preLoaderRoute: typeof AuthorAuthorIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/book/$bookId': {
@@ -343,6 +363,7 @@ const rootRouteChildren: RootRouteChildren = {
   LibraryRoute: LibraryRoute,
   NotificationsRoute: NotificationsRoute,
   ProfileRoute: ProfileRoute,
+  AuthorAuthorIdRoute: AuthorAuthorIdRoute,
   BookBookIdRoute: BookBookIdRoute,
   ReadBookIdRoute: ReadBookIdRoute,
   WalletDepositRoute: WalletDepositRoute,
