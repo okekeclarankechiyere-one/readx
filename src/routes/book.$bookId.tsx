@@ -288,15 +288,62 @@ function BookDetail() {
               <BookOpen className="h-4 w-4" /> {owned && !b.is_free ? "Continue" : "Start reading"}
             </Link>
           ) : (
-            <Button
-              className="flex-1 rounded-full font-bold"
-              disabled={purchase.isPending}
-              onClick={() => (user ? purchase.mutate() : navigate({ to: "/auth" }))}
-            >
-              <Lock className="mr-1 h-4 w-4" />
-              {purchase.isPending ? "Processing…" : `Buy for ${naira(b.price_kobo)}`}
-            </Button>
+            <Dialog open={payOpen} onOpenChange={setPayOpen}>
+              <Button
+                className="flex-1 rounded-full font-bold"
+                disabled={purchase.isPending}
+                onClick={() => (user ? setPayOpen(true) : navigate({ to: "/auth" }))}
+              >
+                <Lock className="mr-1 h-4 w-4" />
+                {purchase.isPending ? "Processing…" : `Pay ${naira(b.price_kobo)}`}
+              </Button>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Confirm payment</DialogTitle>
+                  <DialogDescription>
+                    Pay {naira(b.price_kobo)} from your wallet to unlock “{b.title}”.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-1 rounded-2xl bg-secondary/60 p-3 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Price</span>
+                    <span className="font-semibold">{naira(b.price_kobo)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Wallet balance</span>
+                    <span className="font-semibold">{naira(wallet?.balance_kobo)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Balance after</span>
+                    <span className="font-semibold">
+                      {naira((wallet?.balance_kobo ?? 0) - b.price_kobo)}
+                    </span>
+                  </div>
+                </div>
+                {(wallet?.balance_kobo ?? 0) < b.price_kobo && (
+                  <p className="text-xs font-semibold text-destructive">
+                    Insufficient balance —{" "}
+                    <Link to="/wallet/deposit" className="underline">
+                      fund your wallet
+                    </Link>{" "}
+                    to continue.
+                  </p>
+                )}
+                <DialogFooter>
+                  <Button variant="secondary" onClick={() => setPayOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    disabled={purchase.isPending || (wallet?.balance_kobo ?? 0) < b.price_kobo}
+                    onClick={() => purchase.mutate()}
+                  >
+                    {purchase.isPending ? "Processing…" : "Confirm & pay"}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           )}
+
           <Button
             variant="secondary"
             size="icon"
