@@ -320,7 +320,7 @@ function BookDetail() {
           <span className="rounded-full border border-border/70 px-2.5 py-1 text-[0.65rem] capitalize text-muted-foreground">
             {b.genre}
           </span>
-          {b.tags.map((t) => (
+          {(b.tags ?? []).map((t) => (
             <span key={t} className="rounded-full border border-border/70 px-2.5 py-1 text-[0.65rem] text-muted-foreground">
               #{t}
             </span>
