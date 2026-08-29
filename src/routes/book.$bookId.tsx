@@ -47,6 +47,8 @@ function BookDetail() {
   const [reviewBody, setReviewBody] = useState("");
   const [stars, setStars] = useState(5);
   const [reportReason, setReportReason] = useState("");
+  const [payOpen, setPayOpen] = useState(false);
+
 
   const book = useQuery({
     queryKey: ["book", bookId],
