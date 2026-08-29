@@ -85,14 +85,22 @@ function StudioPage() {
 
   const createBook = useMutation({
     mutationFn: async () => {
+      const { data: genre, error: genreError } = await supabase
+        .from("genres")
+        .select("slug")
+        .order("sort_order")
+        .limit(1)
+        .single();
+      if (genreError) throw genreError;
       const { data, error } = await supabase
         .from("books")
-        .insert({ author_id: user!.id, title: "Untitled novel", description: "", genre: "Fantasy" })
+        .insert({ author_id: user!.id, title: "Untitled novel", description: "", genre: genre.slug })
         .select("id")
         .single();
       if (error) throw error;
       return data.id as string;
     },
+
     onSuccess: (id) => navigate({ to: "/studio/book/$bookId", params: { bookId: id } }),
     onError: (e: Error) => toast.error(e.message),
   });
