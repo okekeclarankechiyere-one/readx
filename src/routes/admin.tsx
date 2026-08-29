@@ -224,21 +224,21 @@ function AdminPage({ isAdmin }: { isAdmin: boolean }) {
           ) : (
             <>
               <div className="grid grid-cols-2 gap-3">
-                <Stat label="Users" value={compact(s.total_users)} icon={Users} />
-                <Stat label="Active (30d)" value={compact(s.active_users)} icon={TrendingUp} />
-                <Stat label="Approved novels" value={compact(s.approved_books)} icon={BookOpen} />
-                <Stat label="Pending review" value={compact(s.pending_books)} icon={Shield} />
-                <Stat label="Gross sales" value={naira(s.gross_sales_kobo)} icon={Coins} />
-                <Stat label="Platform revenue" value={naira(s.platform_revenue_kobo)} icon={Wallet} />
-                <Stat label="Author earnings" value={naira(s.author_earnings_kobo)} icon={Coins} />
-                <Stat label="Open reports" value={compact(s.open_reports)} icon={Flag} />
+                <Stat label="Users" value={compact(s['total_users'])} icon={Users} />
+                <Stat label="Active (30d)" value={compact(s['active_users'])} icon={TrendingUp} />
+                <Stat label="Approved novels" value={compact(s['approved_books'])} icon={BookOpen} />
+                <Stat label="Pending review" value={compact(s['pending_books'])} icon={Shield} />
+                <Stat label="Gross sales" value={naira(s['gross_sales_kobo'])} icon={Coins} />
+                <Stat label="Platform revenue" value={naira(s['platform_revenue_kobo'])} icon={Wallet} />
+                <Stat label="Author earnings" value={naira(s['author_earnings_kobo'])} icon={Coins} />
+                <Stat label="Open reports" value={compact(s['open_reports'])} icon={Flag} />
               </div>
               <div className="rounded-2xl border border-border/60 p-3 text-sm">
                 <p className="mb-2 font-semibold">Queues</p>
                 <ul className="space-y-1 text-muted-foreground">
-                  <li>Pending deposits: {compact(s.pending_deposits)}</li>
-                  <li>Pending withdrawals: {compact(s.pending_withdrawals)}</li>
-                  <li>Referrals: {compact(s.referrals)}</li>
+                  <li>Pending deposits: {compact(s['pending_deposits'])}</li>
+                  <li>Pending withdrawals: {compact(s['pending_withdrawals'])}</li>
+                  <li>Referrals: {compact(s['referrals'])}</li>
                 </ul>
               </div>
             </>

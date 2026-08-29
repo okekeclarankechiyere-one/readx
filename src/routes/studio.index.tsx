@@ -73,7 +73,7 @@ function StudioPage() {
 
   const becomeAuthor = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc("become_author", {});
+      const { error } = await supabase.rpc("become_author");
       if (error) throw error;
     },
     onSuccess: () => {
@@ -130,10 +130,10 @@ function StudioPage() {
   return (
     <AppShell title="Author Studio">
       <div className="grid grid-cols-2 gap-3">
-        <StatCard icon={<Coins className="h-4 w-4" />} label="Earnings" value={naira(Number(s.earnings_kobo ?? 0))} />
-        <StatCard icon={<BookOpen className="h-4 w-4" />} label="Books" value={String(s.books ?? 0)} />
-        <StatCard icon={<Eye className="h-4 w-4" />} label="Reads" value={compact(Number(s.reads ?? 0))} />
-        <StatCard icon={<Star className="h-4 w-4" />} label="Sales" value={compact(Number(s.sales ?? 0))} />
+        <StatCard icon={<Coins className="h-4 w-4" />} label="Earnings" value={naira(Number(s['earnings_kobo'] ?? 0))} />
+        <StatCard icon={<BookOpen className="h-4 w-4" />} label="Books" value={String(s['books'] ?? 0)} />
+        <StatCard icon={<Eye className="h-4 w-4" />} label="Reads" value={compact(Number(s['reads'] ?? 0))} />
+        <StatCard icon={<Star className="h-4 w-4" />} label="Sales" value={compact(Number(s['sales'] ?? 0))} />
       </div>
 
       <Button className="mt-5 w-full" onClick={() => createBook.mutate()} disabled={createBook.isPending}>
