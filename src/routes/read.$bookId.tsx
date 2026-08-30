@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, List, Loader2, Lock } from "lucide-react";
+import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, List, Loader2, Lock, Type } from "lucide-react";
 import { toast } from "sonner";
 import { RequireAuth } from "@/components/RequireAuth";
 import { supabase } from "@/integrations/supabase/client";
