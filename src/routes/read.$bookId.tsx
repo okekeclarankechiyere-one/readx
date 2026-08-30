@@ -311,27 +311,16 @@ function ReaderPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-5 pb-32 pt-6">
-        <div className="mb-6 flex items-center justify-between">
-          <h1 className="font-display text-2xl font-bold leading-tight">{current?.title}</h1>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setFontSize((f) => Math.max(14, f - 1))}
-              className="rounded-lg border border-border px-2 py-1 text-xs"
-              aria-label="Smaller text"
-            >
-              A-
-            </button>
-            <button
-              onClick={() => setFontSize((f) => Math.min(24, f + 1))}
-              className="rounded-lg border border-border px-2 py-1 text-xs"
-              aria-label="Larger text"
-            >
-              A+
-            </button>
-          </div>
-        </div>
-        <article className="space-y-5 text-foreground/90" style={{ fontSize, lineHeight: 1.8 }}>
+      <main className="mx-auto px-5 pb-32 pt-6" style={{ maxWidth: `${prefs.width}rem` }}>
+        <h1 className="font-display mb-6 text-2xl font-bold leading-tight">{current?.title}</h1>
+        <article
+          className="space-y-5"
+          style={{
+            fontSize: prefs.fontSize,
+            lineHeight: prefs.lineHeight,
+            fontFamily: prefs.font === "serif" ? "Fraunces, Georgia, serif" : "Manrope, sans-serif",
+          }}
+        >
           {paragraphs.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
