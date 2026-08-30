@@ -189,6 +189,94 @@ function ReaderPage() {
           </button>
           <Sheet>
             <SheetTrigger asChild>
+              <button
+                className="rounded-full p-2 text-muted-foreground hover:text-foreground"
+                aria-label="Display settings"
+              >
+                <Type className="h-5 w-5" />
+              </button>
+            </SheetTrigger>
+            <SheetContent side="bottom" className="rounded-t-3xl">
+              <SheetHeader>
+                <SheetTitle>Reading settings</SheetTitle>
+              </SheetHeader>
+              <div className="mx-auto mt-4 max-w-md space-y-5 pb-8">
+                <div>
+                  <p className="mb-2 text-xs font-semibold text-muted-foreground">Theme</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(["light", "sepia", "dark"] as const).map((t) => (
+                      <button
+                        key={t}
+                        onClick={() => setPrefs({ theme: t })}
+                        className={cn(
+                          "rounded-xl border px-3 py-2 text-sm capitalize",
+                          prefs.theme === t ? "border-primary text-primary" : "border-border",
+                        )}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-2 text-xs font-semibold text-muted-foreground">Font</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(["serif", "sans"] as const).map((f) => (
+                      <button
+                        key={f}
+                        onClick={() => setPrefs({ font: f })}
+                        className={cn(
+                          "rounded-xl border px-3 py-2 text-sm capitalize",
+                          prefs.font === f ? "border-primary text-primary" : "border-border",
+                        )}
+                        style={{ fontFamily: f === "serif" ? "Fraunces, Georgia, serif" : "Manrope, sans-serif" }}
+                      >
+                        {f}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <label className="block">
+                  <span className="text-xs font-semibold text-muted-foreground">Text size · {prefs.fontSize}px</span>
+                  <input
+                    type="range"
+                    min={14}
+                    max={26}
+                    value={prefs.fontSize}
+                    onChange={(e) => setPrefs({ fontSize: Number(e.target.value) })}
+                    className="mt-2 w-full accent-primary"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    Line spacing · {prefs.lineHeight.toFixed(1)}
+                  </span>
+                  <input
+                    type="range"
+                    min={1.4}
+                    max={2.4}
+                    step={0.1}
+                    value={prefs.lineHeight}
+                    onChange={(e) => setPrefs({ lineHeight: Number(e.target.value) })}
+                    className="mt-2 w-full accent-primary"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-xs font-semibold text-muted-foreground">Text width · {prefs.width}rem</span>
+                  <input
+                    type="range"
+                    min={28}
+                    max={52}
+                    value={prefs.width}
+                    onChange={(e) => setPrefs({ width: Number(e.target.value) })}
+                    className="mt-2 w-full accent-primary"
+                  />
+                </label>
+              </div>
+            </SheetContent>
+          </Sheet>
+          <Sheet>
+            <SheetTrigger asChild>
               <button className="rounded-full p-2 text-muted-foreground hover:text-foreground" aria-label="Chapters">
                 <List className="h-5 w-5" />
               </button>
