@@ -43,13 +43,14 @@ function AuthPage() {
   }, [navigate]);
 
   async function bootstrap() {
-    await supabase.rpc("ensure_profile", {
+    const { data: profile } = await supabase.rpc("ensure_profile", {
       ...(fullName ? { p_full_name: fullName } : {}),
       ...(refCode ? { p_ref_code: refCode } : {}),
     });
     if (typeof window !== "undefined") localStorage.removeItem("luddy_ref");
     await router.invalidate();
-    navigate({ to: "/" });
+    const row = (Array.isArray(profile) ? profile[0] : profile) as { onboarded?: boolean } | null;
+    navigate({ to: row && row.onboarded === false ? "/onboarding" : "/" });
   }
 
   async function signIn(e: React.FormEvent) {
