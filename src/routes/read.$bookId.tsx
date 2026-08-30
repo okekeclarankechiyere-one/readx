@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, List, Loader2, Lock } from "lucide-react";
+import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, List, Loader2, Lock, Type } from "lucide-react";
 import { toast } from "sonner";
 import { RequireAuth } from "@/components/RequireAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Button } from "@/components/ui/button";
 import { readingTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { readerThemeStyles, useReadingPrefs } from "@/hooks/useReadingPrefs";
 
 export const Route = createFileRoute("/read/$bookId")({
   head: () => ({
@@ -44,7 +45,8 @@ function ReaderPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [index, setIndex] = useState(0);
-  const [fontSize, setFontSize] = useState(17);
+  const { prefs, setPrefs } = useReadingPrefs();
+  const skin = readerThemeStyles[prefs.theme];
 
   const book = useQuery({
     queryKey: ["book", bookId],
@@ -158,8 +160,11 @@ function ReaderPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/90 backdrop-blur-xl">
+    <div className="min-h-screen" style={{ background: skin.bg, color: skin.fg }}>
+      <header
+        className="sticky top-0 z-40 border-b border-border/40 backdrop-blur-xl"
+        style={{ background: `${skin.bg}e6`, color: skin.fg }}
+      >
         <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 py-3">
           <Link
             to="/book/$bookId"
@@ -182,6 +187,94 @@ function ReaderPage() {
           >
             <Bookmark className="h-5 w-5" />
           </button>
+          <Sheet>
+            <SheetTrigger asChild>
+              <button
+                className="rounded-full p-2 text-muted-foreground hover:text-foreground"
+                aria-label="Display settings"
+              >
+                <Type className="h-5 w-5" />
+              </button>
+            </SheetTrigger>
+            <SheetContent side="bottom" className="rounded-t-3xl">
+              <SheetHeader>
+                <SheetTitle>Reading settings</SheetTitle>
+              </SheetHeader>
+              <div className="mx-auto mt-4 max-w-md space-y-5 pb-8">
+                <div>
+                  <p className="mb-2 text-xs font-semibold text-muted-foreground">Theme</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(["light", "sepia", "dark"] as const).map((t) => (
+                      <button
+                        key={t}
+                        onClick={() => setPrefs({ theme: t })}
+                        className={cn(
+                          "rounded-xl border px-3 py-2 text-sm capitalize",
+                          prefs.theme === t ? "border-primary text-primary" : "border-border",
+                        )}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-2 text-xs font-semibold text-muted-foreground">Font</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(["serif", "sans"] as const).map((f) => (
+                      <button
+                        key={f}
+                        onClick={() => setPrefs({ font: f })}
+                        className={cn(
+                          "rounded-xl border px-3 py-2 text-sm capitalize",
+                          prefs.font === f ? "border-primary text-primary" : "border-border",
+                        )}
+                        style={{ fontFamily: f === "serif" ? "Fraunces, Georgia, serif" : "Manrope, sans-serif" }}
+                      >
+                        {f}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <label className="block">
+                  <span className="text-xs font-semibold text-muted-foreground">Text size · {prefs.fontSize}px</span>
+                  <input
+                    type="range"
+                    min={14}
+                    max={26}
+                    value={prefs.fontSize}
+                    onChange={(e) => setPrefs({ fontSize: Number(e.target.value) })}
+                    className="mt-2 w-full accent-primary"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    Line spacing · {prefs.lineHeight.toFixed(1)}
+                  </span>
+                  <input
+                    type="range"
+                    min={1.4}
+                    max={2.4}
+                    step={0.1}
+                    value={prefs.lineHeight}
+                    onChange={(e) => setPrefs({ lineHeight: Number(e.target.value) })}
+                    className="mt-2 w-full accent-primary"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-xs font-semibold text-muted-foreground">Text width · {prefs.width}rem</span>
+                  <input
+                    type="range"
+                    min={28}
+                    max={52}
+                    value={prefs.width}
+                    onChange={(e) => setPrefs({ width: Number(e.target.value) })}
+                    className="mt-2 w-full accent-primary"
+                  />
+                </label>
+              </div>
+            </SheetContent>
+          </Sheet>
           <Sheet>
             <SheetTrigger asChild>
               <button className="rounded-full p-2 text-muted-foreground hover:text-foreground" aria-label="Chapters">
@@ -218,34 +311,26 @@ function ReaderPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-5 pb-32 pt-6">
-        <div className="mb-6 flex items-center justify-between">
-          <h1 className="font-display text-2xl font-bold leading-tight">{current?.title}</h1>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setFontSize((f) => Math.max(14, f - 1))}
-              className="rounded-lg border border-border px-2 py-1 text-xs"
-              aria-label="Smaller text"
-            >
-              A-
-            </button>
-            <button
-              onClick={() => setFontSize((f) => Math.min(24, f + 1))}
-              className="rounded-lg border border-border px-2 py-1 text-xs"
-              aria-label="Larger text"
-            >
-              A+
-            </button>
-          </div>
-        </div>
-        <article className="space-y-5 text-foreground/90" style={{ fontSize, lineHeight: 1.8 }}>
+      <main className="mx-auto px-5 pb-32 pt-6" style={{ maxWidth: `${prefs.width}rem` }}>
+        <h1 className="font-display mb-6 text-2xl font-bold leading-tight">{current?.title}</h1>
+        <article
+          className="space-y-5"
+          style={{
+            fontSize: prefs.fontSize,
+            lineHeight: prefs.lineHeight,
+            fontFamily: prefs.font === "serif" ? "Fraunces, Georgia, serif" : "Manrope, sans-serif",
+          }}
+        >
           {paragraphs.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
         </article>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/90 backdrop-blur-xl">
+      <div
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border/40 backdrop-blur-xl"
+        style={{ background: `${skin.bg}e6` }}
+      >
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <Button variant="secondary" disabled={index === 0} onClick={() => setIndex((i) => i - 1)} className="gap-1">
             <ChevronLeft className="h-4 w-4" /> Prev

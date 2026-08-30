@@ -181,6 +181,18 @@ function ProfilePage() {
             </span>
           </button>
         )}
+        <Link
+          to="/onboarding"
+          className="glass flex items-center gap-3 rounded-2xl p-4 text-sm font-semibold"
+        >
+          <Sparkles className="h-4 w-4 text-primary" />
+          <span>
+            Reading preferences
+            <span className="block text-[0.7rem] font-normal text-muted-foreground">
+              Update the genres we recommend to you
+            </span>
+          </span>
+        </Link>
         {isStaff && (
           <Link
             to="/admin"
