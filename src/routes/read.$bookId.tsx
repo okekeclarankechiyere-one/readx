@@ -327,7 +327,10 @@ function ReaderPage() {
         </article>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/90 backdrop-blur-xl">
+      <div
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border/40 backdrop-blur-xl"
+        style={{ background: `${skin.bg}e6` }}
+      >
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <Button variant="secondary" disabled={index === 0} onClick={() => setIndex((i) => i - 1)} className="gap-1">
             <ChevronLeft className="h-4 w-4" /> Prev
