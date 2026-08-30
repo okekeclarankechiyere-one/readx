@@ -160,8 +160,11 @@ function ReaderPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/90 backdrop-blur-xl">
+    <div className="min-h-screen" style={{ background: skin.bg, color: skin.fg }}>
+      <header
+        className="sticky top-0 z-40 border-b border-border/40 backdrop-blur-xl"
+        style={{ background: `${skin.bg}e6`, color: skin.fg }}
+      >
         <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 py-3">
           <Link
             to="/book/$bookId"
