@@ -45,7 +45,8 @@ function ReaderPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [index, setIndex] = useState(0);
-  const [fontSize, setFontSize] = useState(17);
+  const { prefs, setPrefs } = useReadingPrefs();
+  const skin = readerThemeStyles[prefs.theme];
 
   const book = useQuery({
     queryKey: ["book", bookId],
