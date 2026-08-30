@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Button } from "@/components/ui/button";
 import { readingTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { readerThemeStyles, useReadingPrefs } from "@/hooks/useReadingPrefs";
 
 export const Route = createFileRoute("/read/$bookId")({
   head: () => ({
