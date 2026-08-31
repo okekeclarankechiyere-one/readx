@@ -1016,6 +1016,40 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_flw_deposit: {
+        Args: { p_amount_kobo: number }
+        Returns: {
+          account_name: string | null
+          account_number: string | null
+          admin_note: string | null
+          amount_kobo: number
+          bank_name: string | null
+          completed_at: string | null
+          created_at: string
+          currency: string
+          failure_reason: string | null
+          id: string
+          metadata: Json
+          method: string
+          payment_type: string
+          proof_url: string | null
+          provider: string
+          provider_transaction_id: string | null
+          reference: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sender_name: string | null
+          status: Database["public"]["Enums"]["deposit_status"]
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "deposits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       ensure_profile: {
         Args: { p_full_name?: string; p_ref_code?: string; p_username?: string }
         Returns: {
@@ -1041,6 +1075,17 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      flw_settle_deposit: {
+        Args: {
+          p_amount_kobo?: number
+          p_currency?: string
+          p_failure_reason?: string
+          p_provider_txn_id?: string
+          p_reference: string
+          p_status: string
+        }
+        Returns: Json
       }
       has_role: {
         Args: {
