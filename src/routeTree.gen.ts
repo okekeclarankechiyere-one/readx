@@ -19,6 +19,7 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as AuthorAuthorIdRouteImport } from './routes/author.$authorId'
 import { Route as BookBookIdRouteImport } from './routes/book.$bookId'
+import { Route as PaymentCallbackRouteImport } from './routes/payment.callback'
 import { Route as ReadBookIdRouteImport } from './routes/read.$bookId'
 import { Route as StudioIndexRouteImport } from './routes/studio.index'
 import { Route as WalletIndexRouteImport } from './routes/wallet.index'
@@ -78,6 +79,11 @@ const BookBookIdRoute = BookBookIdRouteImport.update({
   path: '/book/$bookId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PaymentCallbackRoute = PaymentCallbackRouteImport.update({
+  id: '/payment/callback',
+  path: '/payment/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReadBookIdRoute = ReadBookIdRouteImport.update({
   id: '/read/$bookId',
   path: '/read/$bookId',
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/author/$authorId': typeof AuthorAuthorIdRoute
   '/book/$bookId': typeof BookBookIdRoute
+  '/payment/callback': typeof PaymentCallbackRoute
   '/read/$bookId': typeof ReadBookIdRoute
   '/wallet/deposit': typeof WalletDepositRoute
   '/wallet/withdraw': typeof WalletWithdrawRoute
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/author/$authorId': typeof AuthorAuthorIdRoute
   '/book/$bookId': typeof BookBookIdRoute
+  '/payment/callback': typeof PaymentCallbackRoute
   '/read/$bookId': typeof ReadBookIdRoute
   '/wallet/deposit': typeof WalletDepositRoute
   '/wallet/withdraw': typeof WalletWithdrawRoute
@@ -172,6 +180,7 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/author/$authorId': typeof AuthorAuthorIdRoute
   '/book/$bookId': typeof BookBookIdRoute
+  '/payment/callback': typeof PaymentCallbackRoute
   '/read/$bookId': typeof ReadBookIdRoute
   '/wallet/deposit': typeof WalletDepositRoute
   '/wallet/withdraw': typeof WalletWithdrawRoute
@@ -194,6 +203,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/author/$authorId'
     | '/book/$bookId'
+    | '/payment/callback'
     | '/read/$bookId'
     | '/wallet/deposit'
     | '/wallet/withdraw'
@@ -214,6 +224,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/author/$authorId'
     | '/book/$bookId'
+    | '/payment/callback'
     | '/read/$bookId'
     | '/wallet/deposit'
     | '/wallet/withdraw'
@@ -234,6 +245,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/author/$authorId'
     | '/book/$bookId'
+    | '/payment/callback'
     | '/read/$bookId'
     | '/wallet/deposit'
     | '/wallet/withdraw'
@@ -255,6 +267,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   AuthorAuthorIdRoute: typeof AuthorAuthorIdRoute
   BookBookIdRoute: typeof BookBookIdRoute
+  PaymentCallbackRoute: typeof PaymentCallbackRoute
   ReadBookIdRoute: typeof ReadBookIdRoute
   WalletDepositRoute: typeof WalletDepositRoute
   WalletWithdrawRoute: typeof WalletWithdrawRoute
@@ -337,6 +350,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BookBookIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/payment/callback': {
+      id: '/payment/callback'
+      path: '/payment/callback'
+      fullPath: '/payment/callback'
+      preLoaderRoute: typeof PaymentCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/read/$bookId': {
       id: '/read/$bookId'
       path: '/read/$bookId'
@@ -407,6 +427,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   AuthorAuthorIdRoute: AuthorAuthorIdRoute,
   BookBookIdRoute: BookBookIdRoute,
+  PaymentCallbackRoute: PaymentCallbackRoute,
   ReadBookIdRoute: ReadBookIdRoute,
   WalletDepositRoute: WalletDepositRoute,
   WalletWithdrawRoute: WalletWithdrawRoute,
