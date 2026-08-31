@@ -24,6 +24,7 @@ import { Route as StudioIndexRouteImport } from './routes/studio.index'
 import { Route as WalletIndexRouteImport } from './routes/wallet.index'
 import { Route as WalletDepositRouteImport } from './routes/wallet.deposit'
 import { Route as WalletWithdrawRouteImport } from './routes/wallet.withdraw'
+import { Route as ApiPublicFlutterwaveWebhookRouteImport } from './routes/api/public/flutterwave-webhook'
 import { Route as StudioBookBookIdRouteImport } from './routes/studio.book.$bookId'
 import { Route as StudioChapterChapterIdRouteImport } from './routes/studio.chapter.$chapterId'
 
@@ -102,6 +103,12 @@ const WalletWithdrawRoute = WalletWithdrawRouteImport.update({
   path: '/wallet/withdraw',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicFlutterwaveWebhookRoute =
+  ApiPublicFlutterwaveWebhookRouteImport.update({
+    id: '/api/public/flutterwave-webhook',
+    path: '/api/public/flutterwave-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const StudioBookBookIdRoute = StudioBookBookIdRouteImport.update({
   id: '/studio/book/$bookId',
   path: '/studio/book/$bookId',
@@ -129,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/wallet/withdraw': typeof WalletWithdrawRoute
   '/studio/': typeof StudioIndexRoute
   '/wallet/': typeof WalletIndexRoute
+  '/api/public/flutterwave-webhook': typeof ApiPublicFlutterwaveWebhookRoute
   '/studio/book/$bookId': typeof StudioBookBookIdRoute
   '/studio/chapter/$chapterId': typeof StudioChapterChapterIdRoute
 }
@@ -148,6 +156,7 @@ export interface FileRoutesByTo {
   '/wallet/withdraw': typeof WalletWithdrawRoute
   '/studio': typeof StudioIndexRoute
   '/wallet': typeof WalletIndexRoute
+  '/api/public/flutterwave-webhook': typeof ApiPublicFlutterwaveWebhookRoute
   '/studio/book/$bookId': typeof StudioBookBookIdRoute
   '/studio/chapter/$chapterId': typeof StudioChapterChapterIdRoute
 }
@@ -168,6 +177,7 @@ export interface FileRoutesById {
   '/wallet/withdraw': typeof WalletWithdrawRoute
   '/studio/': typeof StudioIndexRoute
   '/wallet/': typeof WalletIndexRoute
+  '/api/public/flutterwave-webhook': typeof ApiPublicFlutterwaveWebhookRoute
   '/studio/book/$bookId': typeof StudioBookBookIdRoute
   '/studio/chapter/$chapterId': typeof StudioChapterChapterIdRoute
 }
@@ -189,6 +199,7 @@ export interface FileRouteTypes {
     | '/wallet/withdraw'
     | '/studio/'
     | '/wallet/'
+    | '/api/public/flutterwave-webhook'
     | '/studio/book/$bookId'
     | '/studio/chapter/$chapterId'
   fileRoutesByTo: FileRoutesByTo
@@ -208,6 +219,7 @@ export interface FileRouteTypes {
     | '/wallet/withdraw'
     | '/studio'
     | '/wallet'
+    | '/api/public/flutterwave-webhook'
     | '/studio/book/$bookId'
     | '/studio/chapter/$chapterId'
   id:
@@ -227,6 +239,7 @@ export interface FileRouteTypes {
     | '/wallet/withdraw'
     | '/studio/'
     | '/wallet/'
+    | '/api/public/flutterwave-webhook'
     | '/studio/book/$bookId'
     | '/studio/chapter/$chapterId'
   fileRoutesById: FileRoutesById
@@ -247,6 +260,7 @@ export interface RootRouteChildren {
   WalletWithdrawRoute: typeof WalletWithdrawRoute
   StudioIndexRoute: typeof StudioIndexRoute
   WalletIndexRoute: typeof WalletIndexRoute
+  ApiPublicFlutterwaveWebhookRoute: typeof ApiPublicFlutterwaveWebhookRoute
   StudioBookBookIdRoute: typeof StudioBookBookIdRoute
   StudioChapterChapterIdRoute: typeof StudioChapterChapterIdRoute
 }
@@ -358,6 +372,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WalletWithdrawRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/flutterwave-webhook': {
+      id: '/api/public/flutterwave-webhook'
+      path: '/api/public/flutterwave-webhook'
+      fullPath: '/api/public/flutterwave-webhook'
+      preLoaderRoute: typeof ApiPublicFlutterwaveWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/studio/book/$bookId': {
       id: '/studio/book/$bookId'
       path: '/studio/book/$bookId'
@@ -391,6 +412,7 @@ const rootRouteChildren: RootRouteChildren = {
   WalletWithdrawRoute: WalletWithdrawRoute,
   StudioIndexRoute: StudioIndexRoute,
   WalletIndexRoute: WalletIndexRoute,
+  ApiPublicFlutterwaveWebhookRoute: ApiPublicFlutterwaveWebhookRoute,
   StudioBookBookIdRoute: StudioBookBookIdRoute,
   StudioChapterChapterIdRoute: StudioChapterChapterIdRoute,
 }
