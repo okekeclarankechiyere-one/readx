@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Library as LibraryIcon, BookOpen, ShoppingBag } from "lucide-react";
+import { Library as LibraryIcon, BookOpen, ShoppingBag, Bookmark } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { CoverImage } from "@/components/CoverImage";
 import { RequireAuth } from "@/components/RequireAuth";
