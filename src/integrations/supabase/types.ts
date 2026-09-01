@@ -110,6 +110,7 @@ export type Database = {
           id: string
           is_free: boolean
           language: string
+          license: string
           price_kobo: number
           published_at: string | null
           rating_count: number
@@ -135,6 +136,7 @@ export type Database = {
           id?: string
           is_free?: boolean
           language?: string
+          license?: string
           price_kobo?: number
           published_at?: string | null
           rating_count?: number
@@ -160,6 +162,7 @@ export type Database = {
           id?: string
           is_free?: boolean
           language?: string
+          license?: string
           price_kobo?: number
           published_at?: string | null
           rating_count?: number
