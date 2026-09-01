@@ -213,6 +213,9 @@ function Home() {
         </section>
       )}
 
+      {favGenres.length > 0 && !!forYou.data?.length && (
+        <Row title="For you" icon={<Heart className="h-4 w-4" />} books={forYou.data} loading={forYou.isLoading} />
+      )}
       <Row title="Trending" icon={<Flame className="h-4 w-4" />} books={trending.data ?? []} loading={trending.isLoading} />
       <Row title="New releases" icon={<Sparkles className="h-4 w-4" />} books={fresh.data ?? []} loading={fresh.isLoading} />
       <Row title="Free to read" icon={<Gift className="h-4 w-4" />} books={free.data ?? []} loading={free.isLoading} />
