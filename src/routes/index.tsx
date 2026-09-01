@@ -68,7 +68,23 @@ function Row({
 }
 
 function Home() {
-  const { user } = useProfile();
+  const { user, data: profile } = useProfile();
+  const favGenres = (profile?.favourite_genres ?? []) as string[];
+
+  const forYou = useQuery({
+    queryKey: ["books", "for-you", favGenres.join(",")],
+    enabled: favGenres.length > 0,
+    queryFn: async () => {
+      const lists = await Promise.all(
+        favGenres.slice(0, 4).map((g) => fetchApprovedBooks({ genre: g, order: "reads_count", limit: 6 })),
+      );
+      const seen = new Set<string>();
+      return lists
+        .flat()
+        .filter((b) => (seen.has(b.id) ? false : (seen.add(b.id), true)))
+        .slice(0, 12);
+    },
+  });
   const trending = useQuery({
     queryKey: ["books", "trending"],
     queryFn: () => fetchApprovedBooks({ order: "reads_count", limit: 12 }),
