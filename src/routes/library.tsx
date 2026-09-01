@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Library as LibraryIcon, BookOpen, ShoppingBag } from "lucide-react";
+import { Library as LibraryIcon, BookOpen, ShoppingBag, Bookmark } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { CoverImage } from "@/components/CoverImage";
 import { RequireAuth } from "@/components/RequireAuth";
@@ -131,6 +131,24 @@ function LibraryPage() {
     },
   });
 
+  const bookmarks = useQuery({
+    queryKey: ["bookmarks", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("bookmarks")
+        .select("created_at,chapters(chapter_number,title),books(id,title,cover_url,genre)")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []).map((r) => {
+        const ch = r.chapters as unknown as { chapter_number: number; title: string } | null;
+        return {
+          book: r.books as unknown as Book,
+          meta: ch ? `Ch ${ch.chapter_number} · ${ch.title}` : `Saved ${timeAgo(r.created_at)}`,
+        };
+      });
+    },
+  });
+
   return (
     <AppShell title="Library">
       <Tabs defaultValue="reading">
@@ -142,7 +160,10 @@ function LibraryPage() {
             <LibraryIcon className="h-3.5 w-3.5" /> Saved
           </TabsTrigger>
           <TabsTrigger value="bought" className="flex-1 gap-1 text-xs">
-            <ShoppingBag className="h-3.5 w-3.5" /> Purchased
+            <ShoppingBag className="h-3.5 w-3.5" /> Bought
+          </TabsTrigger>
+          <TabsTrigger value="marks" className="flex-1 gap-1 text-xs">
+            <Bookmark className="h-3.5 w-3.5" /> Marks
           </TabsTrigger>
         </TabsList>
         <TabsContent value="reading" className="mt-4">
@@ -153,6 +174,9 @@ function LibraryPage() {
         </TabsContent>
         <TabsContent value="bought" className="mt-4">
           <BookList rows={purchased.data ?? []} loading={purchased.isLoading} to="/read/$bookId" empty="No purchases yet." />
+        </TabsContent>
+        <TabsContent value="marks" className="mt-4">
+          <BookList rows={bookmarks.data ?? []} loading={bookmarks.isLoading} to="/read/$bookId" empty="No bookmarks yet." />
         </TabsContent>
       </Tabs>
     </AppShell>

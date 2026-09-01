@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Flame, Sparkles, Gift, ArrowRight, BookOpen } from "lucide-react";
+import { Flame, Sparkles, Gift, ArrowRight, BookOpen, Heart } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { BookCard } from "@/components/BookCard";
 import { CoverImage } from "@/components/CoverImage";
@@ -68,7 +68,23 @@ function Row({
 }
 
 function Home() {
-  const { user } = useProfile();
+  const { user, data: profile } = useProfile();
+  const favGenres = (profile?.favourite_genres ?? []) as string[];
+
+  const forYou = useQuery({
+    queryKey: ["books", "for-you", favGenres.join(",")],
+    enabled: favGenres.length > 0,
+    queryFn: async () => {
+      const lists = await Promise.all(
+        favGenres.slice(0, 4).map((g) => fetchApprovedBooks({ genre: g, order: "reads_count", limit: 6 })),
+      );
+      const seen = new Set<string>();
+      return lists
+        .flat()
+        .filter((b) => (seen.has(b.id) ? false : (seen.add(b.id), true)))
+        .slice(0, 12);
+    },
+  });
   const trending = useQuery({
     queryKey: ["books", "trending"],
     queryFn: () => fetchApprovedBooks({ order: "reads_count", limit: 12 }),
@@ -197,6 +213,9 @@ function Home() {
         </section>
       )}
 
+      {favGenres.length > 0 && !!forYou.data?.length && (
+        <Row title="For you" icon={<Heart className="h-4 w-4" />} books={forYou.data} loading={forYou.isLoading} />
+      )}
       <Row title="Trending" icon={<Flame className="h-4 w-4" />} books={trending.data ?? []} loading={trending.isLoading} />
       <Row title="New releases" icon={<Sparkles className="h-4 w-4" />} books={fresh.data ?? []} loading={fresh.isLoading} />
       <Row title="Free to read" icon={<Gift className="h-4 w-4" />} books={free.data ?? []} loading={free.isLoading} />

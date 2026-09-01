@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/button";
 import { getDepositStatus } from "@/lib/payments.functions";
 import { naira } from "@/lib/format";
 
-type Search = { tx_ref?: string; status?: string };
+type Search = { tx_ref: string; status: string };
 
 export const Route = createFileRoute("/payment/callback")({
   validateSearch: (search: Record<string, unknown>): Search => ({
-    tx_ref: typeof search["tx_ref"] === "string" ? search["tx_ref"] : undefined,
-    status: typeof search["status"] === "string" ? search["status"] : undefined,
+    tx_ref: typeof search["tx_ref"] === "string" ? search["tx_ref"] : "",
+    status: typeof search["status"] === "string" ? search["status"] : "",
   }),
   head: () => ({
     meta: [
