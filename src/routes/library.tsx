@@ -131,6 +131,24 @@ function LibraryPage() {
     },
   });
 
+  const bookmarks = useQuery({
+    queryKey: ["bookmarks", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("bookmarks")
+        .select("created_at,chapters(chapter_number,title),books(id,title,cover_url,genre)")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []).map((r) => {
+        const ch = r.chapters as unknown as { chapter_number: number; title: string } | null;
+        return {
+          book: r.books as unknown as Book,
+          meta: ch ? `Ch ${ch.chapter_number} · ${ch.title}` : `Saved ${timeAgo(r.created_at)}`,
+        };
+      });
+    },
+  });
+
   return (
     <AppShell title="Library">
       <Tabs defaultValue="reading">
