@@ -175,6 +175,9 @@ function LibraryPage() {
         <TabsContent value="bought" className="mt-4">
           <BookList rows={purchased.data ?? []} loading={purchased.isLoading} to="/read/$bookId" empty="No purchases yet." />
         </TabsContent>
+        <TabsContent value="marks" className="mt-4">
+          <BookList rows={bookmarks.data ?? []} loading={bookmarks.isLoading} to="/read/$bookId" empty="No bookmarks yet." />
+        </TabsContent>
       </Tabs>
     </AppShell>
   );
