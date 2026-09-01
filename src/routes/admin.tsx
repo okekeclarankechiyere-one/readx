@@ -108,9 +108,11 @@ function AdminPage({ isAdmin }: { isAdmin: boolean }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("deposits")
-        .select("id,amount_kobo,sender_name,reference,status,created_at,profiles!deposits_user_id_fkey(username)")
-        .eq("status", "PENDING")
-        .order("created_at");
+        .select(
+          "id,amount_kobo,provider,currency,reference,status,failure_reason,created_at,profiles!deposits_user_id_fkey(username)",
+        )
+        .order("created_at", { ascending: false })
+        .limit(30);
       if (error) throw error;
       return data ?? [];
     },
