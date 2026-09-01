@@ -301,40 +301,27 @@ function AdminPage({ isAdmin }: { isAdmin: boolean }) {
         <TabsContent value="money" className="mt-4 space-y-5">
           <section className="space-y-3">
             <h2 className="font-display text-sm font-bold uppercase tracking-wide text-muted-foreground">
-              Pending deposits
+              Recent payments
             </h2>
+            <p className="text-xs text-muted-foreground">
+              Top-ups are processed automatically by the payment provider and settled on verification. This list is
+              read-only.
+            </p>
             {!deposits.data?.length ? (
-              <p className="text-sm text-muted-foreground">No pending deposits.</p>
+              <p className="text-sm text-muted-foreground">No payments yet.</p>
             ) : (
               deposits.data.map((d) => (
-                <div key={d.id} className="space-y-2 rounded-2xl border border-border/60 p-3">
+                <div key={d.id} className="space-y-1 rounded-2xl border border-border/60 p-3">
                   <div className="flex items-center justify-between">
                     <p className="font-semibold">{naira(d.amount_kobo)}</p>
                     <span className="text-xs text-muted-foreground">{timeAgo(d.created_at)}</span>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    @{d.profiles?.username} · {d.sender_name ?? "—"} · ref {d.reference}
+                    @{d.profiles?.username} · {d.status} · {d.provider} · ref {d.reference}
                   </p>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      className="flex-1"
-                      onClick={() => rpc.mutate({ fn: "review_deposit", args: { p_id: d.id, p_approve: true, p_note: null } })}
-                    >
-                      Approve
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      className="flex-1"
-                      onClick={() => {
-                        const note = prompt("Reason for rejection") ?? "";
-                        rpc.mutate({ fn: "review_deposit", args: { p_id: d.id, p_approve: false, p_note: note } });
-                      }}
-                    >
-                      Reject
-                    </Button>
-                  </div>
+                  {d.failure_reason ? (
+                    <p className="text-xs text-destructive">{d.failure_reason}</p>
+                  ) : null}
                 </div>
               ))
             )}
