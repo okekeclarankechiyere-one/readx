@@ -160,7 +160,10 @@ function LibraryPage() {
             <LibraryIcon className="h-3.5 w-3.5" /> Saved
           </TabsTrigger>
           <TabsTrigger value="bought" className="flex-1 gap-1 text-xs">
-            <ShoppingBag className="h-3.5 w-3.5" /> Purchased
+            <ShoppingBag className="h-3.5 w-3.5" /> Bought
+          </TabsTrigger>
+          <TabsTrigger value="marks" className="flex-1 gap-1 text-xs">
+            <Bookmark className="h-3.5 w-3.5" /> Marks
           </TabsTrigger>
         </TabsList>
         <TabsContent value="reading" className="mt-4">
