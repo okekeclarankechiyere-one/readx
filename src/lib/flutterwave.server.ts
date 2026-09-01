@@ -98,10 +98,10 @@ export async function settle(args: {
   const { data, error } = await supabaseAdmin.rpc("flw_settle_deposit", {
     p_reference: args.reference,
     p_status: args.verified.status,
-    p_provider_txn_id: args.verified.transactionId,
-    p_amount_kobo: args.verified.amountKobo,
+    p_provider_txn_id: args.verified.transactionId ?? undefined,
+    p_amount_kobo: args.verified.amountKobo ?? undefined,
     p_currency: args.verified.currency ?? "NGN",
-    p_failure_reason: args.verified.failureReason,
+    p_failure_reason: args.verified.failureReason ?? undefined,
   });
   if (error) {
     console.error("[flutterwave] settlement failed", error.message);
