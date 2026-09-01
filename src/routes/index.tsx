@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Flame, Sparkles, Gift, ArrowRight, BookOpen } from "lucide-react";
+import { Flame, Sparkles, Gift, ArrowRight, BookOpen, Heart } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { BookCard } from "@/components/BookCard";
 import { CoverImage } from "@/components/CoverImage";
