@@ -114,6 +114,7 @@ function EditBookPage() {
           age_rating: form.age_rating,
           is_free: form.is_free,
           price_kobo: form.is_free ? 0 : toKobo(form.price),
+          license: form.license,
         })
         .eq("id", bookId);
       if (error) throw error;
