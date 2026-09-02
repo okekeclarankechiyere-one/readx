@@ -87,6 +87,26 @@ function AuthorPage() {
     },
   });
 
+  const isMe = user?.id === authorId;
+
+  const followerList = useQuery({
+    queryKey: ["follower-list", authorId],
+    enabled: isMe,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("follows")
+        .select("created_at, profiles!follows_follower_id_fkey(id,full_name,username,avatar_url)")
+        .eq("author_id", authorId)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return (data ?? []) as unknown as {
+        created_at: string;
+        profiles: { id: string; full_name: string | null; username: string } | null;
+      }[];
+    },
+  });
+
   const toggleFollow = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Sign in to follow authors");
