@@ -93,6 +93,7 @@ function EditBookPage() {
       age_rating: b.age_rating,
       is_free: b.is_free,
       price: String((b.price_kobo ?? 0) / 100),
+      license: b.license ?? "ALL_RIGHTS_RESERVED",
     });
   }, [book.data]);
 
