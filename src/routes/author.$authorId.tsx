@@ -87,6 +87,26 @@ function AuthorPage() {
     },
   });
 
+  const isMe = user?.id === authorId;
+
+  const followerList = useQuery({
+    queryKey: ["follower-list", authorId],
+    enabled: isMe,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("follows")
+        .select("created_at, profiles!follows_follower_id_fkey(id,full_name,username,avatar_url)")
+        .eq("author_id", authorId)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return (data ?? []) as unknown as {
+        created_at: string;
+        profiles: { id: string; full_name: string | null; username: string } | null;
+      }[];
+    },
+  });
+
   const toggleFollow = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Sign in to follow authors");
@@ -184,6 +204,37 @@ function AuthorPage() {
               <p className="text-xs text-muted-foreground">No published novels yet.</p>
             )}
           </section>
+
+          {isMe && (
+            <section className="mt-6">
+              <h2 className="font-display mb-3 text-base font-bold">
+                Followers {followerList.data?.length ? `(${followerList.data.length})` : ""}
+              </h2>
+              {followerList.isLoading ? (
+                <Skeleton className="h-16 w-full rounded-2xl" />
+              ) : followerList.data?.length ? (
+                <div className="space-y-2">
+                  {followerList.data.map((f) =>
+                    f.profiles ? (
+                      <div key={f.profiles.id} className="glass flex items-center gap-3 rounded-2xl p-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-bold">
+                          {(f.profiles.full_name || f.profiles.username || "?").charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold">
+                            {f.profiles.full_name || f.profiles.username}
+                          </p>
+                          <p className="truncate text-[0.7rem] text-muted-foreground">@{f.profiles.username}</p>
+                        </div>
+                      </div>
+                    ) : null,
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">No followers yet.</p>
+              )}
+            </section>
+          )}
         </>
       )}
     </AppShell>

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Loader2, Plus, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, Plus, Send, Sparkles, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { RequireAuth } from "@/components/RequireAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,6 +16,8 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { naira, toKobo } from "@/lib/format";
+import { extractPdfText, splitIntoChapters, wordCount, type DraftChapter } from "@/lib/pdf-chapters";
+import { titleChapters } from "@/lib/manuscript.functions";
 
 export const Route = createFileRoute("/studio/book/$bookId")({
   head: () => ({
@@ -75,6 +77,7 @@ function EditBookPage() {
     age_rating: "13+",
     is_free: true,
     price: "0",
+    license: "ALL_RIGHTS_RESERVED",
   });
 
   useEffect(() => {
@@ -90,6 +93,7 @@ function EditBookPage() {
       age_rating: b.age_rating,
       is_free: b.is_free,
       price: String((b.price_kobo ?? 0) / 100),
+      license: b.license ?? "ALL_RIGHTS_RESERVED",
     });
   }, [book.data]);
 
@@ -110,6 +114,7 @@ function EditBookPage() {
           age_rating: form.age_rating,
           is_free: form.is_free,
           price_kobo: form.is_free ? 0 : toKobo(form.price),
+          license: form.license,
         })
         .eq("id", bookId);
       if (error) throw error;
@@ -158,6 +163,57 @@ function EditBookPage() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["studio-chapters", bookId] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const [draft, setDraft] = useState<DraftChapter[]>([]);
+  const [importing, setImporting] = useState<string | null>(null);
+
+  const analysePdf = async (file: File) => {
+    try {
+      setDraft([]);
+      setImporting("Reading PDF…");
+      const text = await extractPdfText(file, (p) => setImporting(`Reading PDF… ${Math.round(p * 100)}%`));
+      if (!text.trim()) throw new Error("No selectable text found in that PDF");
+      setImporting("Organising chapters…");
+      const parts = splitIntoChapters(text);
+      setImporting("AI titling chapters…");
+      let titles: Record<string, string> = {};
+      try {
+        const res = await titleChapters({
+          data: { excerpts: parts.map((c, i) => ({ index: i + 1, text: c.content.slice(0, 900) })) },
+        });
+        titles = res.titles ?? {};
+      } catch {
+        titles = {};
+      }
+      setDraft(parts.map((c, i) => ({ ...c, title: c.title || titles[String(i + 1)] || `Chapter ${i + 1}` })));
+      toast.success(`${parts.length} chapters detected`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setImporting(null);
+    }
+  };
+
+  const importChapters = useMutation({
+    mutationFn: async () => {
+      const start = (chapters.data?.length ?? 0) + 1;
+      const rows = draft.map((c, i) => ({
+        book_id: bookId,
+        chapter_number: start + i,
+        title: c.title.slice(0, 120),
+        content: c.content,
+        word_count: wordCount(c.content),
+      }));
+      const { error } = await supabase.from("chapters").insert(rows);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Chapters added to draft");
+      setDraft([]);
+      qc.invalidateQueries({ queryKey: ["studio-chapters", bookId] });
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -279,6 +335,18 @@ function EditBookPage() {
               </div>
             )}
             <div className="space-y-1.5">
+              <Label htmlFor="b-license">Rights</Label>
+              <select
+                id="b-license"
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={form.license}
+                onChange={(e) => setForm({ ...form, license: e.target.value })}
+              >
+                <option value="ALL_RIGHTS_RESERVED">All rights reserved</option>
+                <option value="COPYRIGHT_ALLOWED">Copyright allowed (readers may share/reuse)</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
               <Label htmlFor="b-cover">Cover image</Label>
               <Input
                 id="b-cover"
@@ -317,10 +385,83 @@ function EditBookPage() {
           </TabsContent>
 
           <TabsContent value="chapters" className="mt-4">
-            <Button className="w-full" onClick={() => addChapter.mutate()} disabled={addChapter.isPending}>
-              <Plus className="mr-2 h-4 w-4" /> Add chapter
-            </Button>
-            <div className="mt-3 space-y-2">
+            <Tabs defaultValue="manual">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="manual">Manual</TabsTrigger>
+                <TabsTrigger value="auto">Automatic (PDF)</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="manual" className="mt-3">
+                <Button className="w-full" onClick={() => addChapter.mutate()} disabled={addChapter.isPending}>
+                  <Plus className="mr-2 h-4 w-4" /> Add chapter
+                </Button>
+              </TabsContent>
+
+              <TabsContent value="auto" className="mt-3 space-y-3">
+                <div className="glass rounded-2xl p-3">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold">
+                    <Sparkles className="h-4 w-4 text-primary" /> AI manuscript import
+                  </p>
+                  <p className="mt-1 text-[0.7rem] text-muted-foreground">
+                    Upload your manuscript as a PDF. We extract the text, split it into chapters and let AI name them —
+                    then add them all to this draft.
+                  </p>
+                  <Input
+                    className="mt-3"
+                    type="file"
+                    accept="application/pdf"
+                    disabled={!!importing}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void analysePdf(f);
+                    }}
+                  />
+                  {importing && (
+                    <p className="mt-2 flex items-center gap-2 text-[0.7rem] text-muted-foreground">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> {importing}
+                    </p>
+                  )}
+                </div>
+
+                {draft.length > 0 && (
+                  <>
+                    <div className="space-y-2">
+                      {draft.map((c, i) => (
+                        <div key={i} className="glass rounded-2xl p-3">
+                          <Input
+                            value={c.title}
+                            onChange={(e) => {
+                              const next = [...draft];
+                              next[i] = { ...c, title: e.target.value };
+                              setDraft(next);
+                            }}
+                          />
+                          <p className="mt-1.5 line-clamp-2 text-[0.7rem] text-muted-foreground">{c.content}</p>
+                          <p className="mt-1 text-[0.65rem] text-muted-foreground">{wordCount(c.content)} words</p>
+                        </div>
+                      ))}
+                    </div>
+                    <Button
+                      className="w-full"
+                      onClick={() => importChapters.mutate()}
+                      disabled={importChapters.isPending}
+                    >
+                      {importChapters.isPending ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <Upload className="mr-2 h-4 w-4" />
+                      )}
+                      Add {draft.length} chapters to draft
+                    </Button>
+                    <Button variant="ghost" className="w-full" onClick={() => setDraft([])}>
+                      Discard
+                    </Button>
+                  </>
+                )}
+              </TabsContent>
+            </Tabs>
+
+            <div className="mt-4 space-y-2">
               {!chapters.data?.length ? (
                 <p className="glass rounded-2xl p-6 text-center text-sm text-muted-foreground">
                   No chapters yet. Add your first one.

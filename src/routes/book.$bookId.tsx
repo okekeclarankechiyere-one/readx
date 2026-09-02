@@ -379,6 +379,9 @@ function BookDetail() {
           <span className="rounded-full border border-border/70 px-2.5 py-1 text-[0.65rem] text-muted-foreground">
             {b.age_rating}
           </span>
+          <span className="rounded-full border border-border/70 px-2.5 py-1 text-[0.65rem] text-muted-foreground">
+            {b.license === "COPYRIGHT_ALLOWED" ? "Copyright allowed" : "All rights reserved"}
+          </span>
         </div>
       </section>
 
