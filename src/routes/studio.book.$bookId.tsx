@@ -385,10 +385,83 @@ function EditBookPage() {
           </TabsContent>
 
           <TabsContent value="chapters" className="mt-4">
-            <Button className="w-full" onClick={() => addChapter.mutate()} disabled={addChapter.isPending}>
-              <Plus className="mr-2 h-4 w-4" /> Add chapter
-            </Button>
-            <div className="mt-3 space-y-2">
+            <Tabs defaultValue="manual">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="manual">Manual</TabsTrigger>
+                <TabsTrigger value="auto">Automatic (PDF)</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="manual" className="mt-3">
+                <Button className="w-full" onClick={() => addChapter.mutate()} disabled={addChapter.isPending}>
+                  <Plus className="mr-2 h-4 w-4" /> Add chapter
+                </Button>
+              </TabsContent>
+
+              <TabsContent value="auto" className="mt-3 space-y-3">
+                <div className="glass rounded-2xl p-3">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold">
+                    <Sparkles className="h-4 w-4 text-primary" /> AI manuscript import
+                  </p>
+                  <p className="mt-1 text-[0.7rem] text-muted-foreground">
+                    Upload your manuscript as a PDF. We extract the text, split it into chapters and let AI name them —
+                    then add them all to this draft.
+                  </p>
+                  <Input
+                    className="mt-3"
+                    type="file"
+                    accept="application/pdf"
+                    disabled={!!importing}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void analysePdf(f);
+                    }}
+                  />
+                  {importing && (
+                    <p className="mt-2 flex items-center gap-2 text-[0.7rem] text-muted-foreground">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> {importing}
+                    </p>
+                  )}
+                </div>
+
+                {draft.length > 0 && (
+                  <>
+                    <div className="space-y-2">
+                      {draft.map((c, i) => (
+                        <div key={i} className="glass rounded-2xl p-3">
+                          <Input
+                            value={c.title}
+                            onChange={(e) => {
+                              const next = [...draft];
+                              next[i] = { ...c, title: e.target.value };
+                              setDraft(next);
+                            }}
+                          />
+                          <p className="mt-1.5 line-clamp-2 text-[0.7rem] text-muted-foreground">{c.content}</p>
+                          <p className="mt-1 text-[0.65rem] text-muted-foreground">{wordCount(c.content)} words</p>
+                        </div>
+                      ))}
+                    </div>
+                    <Button
+                      className="w-full"
+                      onClick={() => importChapters.mutate()}
+                      disabled={importChapters.isPending}
+                    >
+                      {importChapters.isPending ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <Upload className="mr-2 h-4 w-4" />
+                      )}
+                      Add {draft.length} chapters to draft
+                    </Button>
+                    <Button variant="ghost" className="w-full" onClick={() => setDraft([])}>
+                      Discard
+                    </Button>
+                  </>
+                )}
+              </TabsContent>
+            </Tabs>
+
+            <div className="mt-4 space-y-2">
               {!chapters.data?.length ? (
                 <p className="glass rounded-2xl p-6 text-center text-sm text-muted-foreground">
                   No chapters yet. Add your first one.
