@@ -335,6 +335,18 @@ function EditBookPage() {
               </div>
             )}
             <div className="space-y-1.5">
+              <Label htmlFor="b-license">Rights</Label>
+              <select
+                id="b-license"
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={form.license}
+                onChange={(e) => setForm({ ...form, license: e.target.value })}
+              >
+                <option value="ALL_RIGHTS_RESERVED">All rights reserved</option>
+                <option value="COPYRIGHT_ALLOWED">Copyright allowed (readers may share/reuse)</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
               <Label htmlFor="b-cover">Cover image</Label>
               <Input
                 id="b-cover"
