@@ -166,6 +166,57 @@ function EditBookPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const [draft, setDraft] = useState<DraftChapter[]>([]);
+  const [importing, setImporting] = useState<string | null>(null);
+
+  const analysePdf = async (file: File) => {
+    try {
+      setDraft([]);
+      setImporting("Reading PDF…");
+      const text = await extractPdfText(file, (p) => setImporting(`Reading PDF… ${Math.round(p * 100)}%`));
+      if (!text.trim()) throw new Error("No selectable text found in that PDF");
+      setImporting("Organising chapters…");
+      const parts = splitIntoChapters(text);
+      setImporting("AI titling chapters…");
+      let titles: Record<string, string> = {};
+      try {
+        const res = await titleChapters({
+          data: { excerpts: parts.map((c, i) => ({ index: i + 1, text: c.content.slice(0, 900) })) },
+        });
+        titles = res.titles ?? {};
+      } catch {
+        titles = {};
+      }
+      setDraft(parts.map((c, i) => ({ ...c, title: c.title || titles[String(i + 1)] || `Chapter ${i + 1}` })));
+      toast.success(`${parts.length} chapters detected`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setImporting(null);
+    }
+  };
+
+  const importChapters = useMutation({
+    mutationFn: async () => {
+      const start = (chapters.data?.length ?? 0) + 1;
+      const rows = draft.map((c, i) => ({
+        book_id: bookId,
+        chapter_number: start + i,
+        title: c.title.slice(0, 120),
+        content: c.content,
+        word_count: wordCount(c.content),
+      }));
+      const { error } = await supabase.from("chapters").insert(rows);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Chapters added to draft");
+      setDraft([]);
+      qc.invalidateQueries({ queryKey: ["studio-chapters", bookId] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const deleteBook = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("books").delete().eq("id", bookId);
