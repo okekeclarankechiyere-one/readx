@@ -16,6 +16,8 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { naira, toKobo } from "@/lib/format";
+import { extractPdfText, splitIntoChapters, wordCount, type DraftChapter } from "@/lib/pdf-chapters";
+import { titleChapters } from "@/lib/manuscript.functions";
 
 export const Route = createFileRoute("/studio/book/$bookId")({
   head: () => ({
