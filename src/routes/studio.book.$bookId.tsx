@@ -77,6 +77,7 @@ function EditBookPage() {
     age_rating: "13+",
     is_free: true,
     price: "0",
+    license: "ALL_RIGHTS_RESERVED",
   });
 
   useEffect(() => {
