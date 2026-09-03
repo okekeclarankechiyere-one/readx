@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   BookOpen,
   Coins,
+  Eye,
   Flag,
   Loader2,
   Shield,
