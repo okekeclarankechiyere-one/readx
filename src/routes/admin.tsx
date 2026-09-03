@@ -274,6 +274,16 @@ function AdminPage({ isAdmin }: { isAdmin: boolean }) {
                   <Badge variant="secondary">{b.status.replaceAll("_", " ")}</Badge>
                 </div>
                 <div className="flex gap-2">
+                  <BookReviewDialog
+                    book={b}
+                    pending={rpc.isPending}
+                    onModerate={(status, reason) =>
+                      rpc.mutate({
+                        fn: "moderate_book",
+                        args: { p_book_id: b.id, p_status: status, p_reason: reason },
+                      })
+                    }
+                  />
                   <Button
                     size="sm"
                     className="flex-1"
@@ -285,21 +295,6 @@ function AdminPage({ isAdmin }: { isAdmin: boolean }) {
                     }
                   >
                     Approve
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    className="flex-1"
-                    onClick={() => {
-                      const reason = prompt("Rejection reason");
-                      if (!reason) return;
-                      rpc.mutate({
-                        fn: "moderate_book",
-                        args: { p_book_id: b.id, p_status: "rejected", p_reason: reason },
-                      });
-                    }}
-                  >
-                    Reject
                   </Button>
                 </div>
               </div>
