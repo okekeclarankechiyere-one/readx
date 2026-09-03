@@ -100,6 +100,9 @@ function AuthPage() {
     }
     const { data } = await supabase.auth.getSession();
     if (!data.session) {
+      if (promoCode.trim() && typeof window !== "undefined") {
+        localStorage.setItem("readx_promo", promoCode.trim());
+      }
       toast.success("Check your email to confirm your account");
       return;
     }
