@@ -150,9 +150,8 @@ function AuthPage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="si-pass">Password</Label>
-                  <Input
+                  <PasswordInput
                     id="si-pass"
-                    type="password"
                     autoComplete="current-password"
                     required
                     value={password}
