@@ -32,6 +32,7 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [refCode, setRefCode] = useState("");
+  const [promoCode, setPromoCode] = useState("");
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
