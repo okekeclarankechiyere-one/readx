@@ -555,3 +555,281 @@ function SettingRow({
     </div>
   );
 }
+
+function BookReviewDialog({
+  book,
+  onModerate,
+  pending,
+}: {
+  book: { id: string; title: string; genre: string; is_free: boolean; price_kobo: number; status: string };
+  onModerate: (status: "approved" | "rejected", reason: string | null) => void;
+  pending: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+
+  const detail = useQuery({
+    queryKey: ["admin-book-detail", book.id],
+    enabled: open,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("books")
+        .select(
+          "id,title,subtitle,description,cover_url,genre,tags,language,age_rating,license,is_free,price_kobo,status,submitted_at,profiles!books_author_id_fkey(username,full_name)",
+        )
+        .eq("id", book.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const chapters = useQuery({
+    queryKey: ["admin-book-chapters", book.id],
+    enabled: open,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("chapters")
+        .select("id,chapter_number,title,content,word_count,is_published")
+        .eq("book_id", book.id)
+        .order("chapter_number");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const b = detail.data;
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="outline" className="flex-1">
+          <Eye className="mr-1.5 h-4 w-4" /> View
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="text-left">{book.title}</DialogTitle>
+        </DialogHeader>
+
+        {detail.isLoading ? (
+          <Skeleton className="h-32 w-full" />
+        ) : b ? (
+          <div className="space-y-3 text-sm">
+            {b.cover_url && (
+              <img src={b.cover_url} alt={`${b.title} cover`} className="h-40 w-28 rounded-xl object-cover" />
+            )}
+            {b.subtitle && <p className="text-muted-foreground">{b.subtitle}</p>}
+            <div className="flex flex-wrap gap-1.5">
+              <Badge variant="secondary">{b.genre}</Badge>
+              <Badge variant="secondary">{b.language}</Badge>
+              <Badge variant="secondary">{b.age_rating}</Badge>
+              <Badge variant="secondary">{b.is_free ? "Free" : naira(b.price_kobo)}</Badge>
+              <Badge variant="secondary">
+                {b.license === "COPYRIGHT_ALLOWED" ? "Copyright allowed" : "All rights reserved"}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              by @{b.profiles?.username} · submitted {b.submitted_at ? timeAgo(b.submitted_at) : "—"}
+            </p>
+            <p className="whitespace-pre-wrap text-sm">{b.description}</p>
+            {!!(b.tags ?? []).length && (
+              <p className="text-xs text-muted-foreground">Tags: {(b.tags ?? []).join(", ")}</p>
+            )}
+          </div>
+        ) : null}
+
+        <div className="space-y-2">
+          <p className="text-sm font-semibold">
+            Chapters{chapters.data?.length ? ` (${chapters.data.length})` : ""}
+          </p>
+          {chapters.isLoading ? (
+            <Skeleton className="h-20 w-full" />
+          ) : !chapters.data?.length ? (
+            <p className="text-xs text-muted-foreground">No chapters yet.</p>
+          ) : (
+            chapters.data.map((c) => (
+              <details key={c.id} className="rounded-2xl border border-border/60 p-3">
+                <summary className="cursor-pointer text-sm font-medium">
+                  {c.chapter_number}. {c.title}{" "}
+                  <span className="text-xs font-normal text-muted-foreground">
+                    · {c.word_count} words{c.is_published ? "" : " · unpublished"}
+                  </span>
+                </summary>
+                <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">{c.content}</p>
+              </details>
+            ))
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor={`reason-${book.id}`}>Rejection reason (sent to the author)</Label>
+          <Textarea
+            id={`reason-${book.id}`}
+            rows={3}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Explain what needs fixing…"
+          />
+          <div className="flex gap-2">
+            <Button
+              className="flex-1"
+              disabled={pending}
+              onClick={() => {
+                onModerate("approved", null);
+                setOpen(false);
+              }}
+            >
+              Approve
+            </Button>
+            <Button
+              variant="destructive"
+              className="flex-1"
+              disabled={pending}
+              onClick={() => {
+                if (!reason.trim()) {
+                  toast.error("Add a rejection reason first");
+                  return;
+                }
+                onModerate("rejected", reason.trim());
+                setOpen(false);
+              }}
+            >
+              Reject
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PromoCodes({ isAdmin }: { isAdmin: boolean }) {
+  const qc = useQueryClient();
+  const [form, setForm] = useState({ code: "", amount: "", maxUses: "", expiresAt: "" });
+
+  const codes = useQuery({
+    queryKey: ["admin-promos"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("promo_codes")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const createCode = useMutation({
+    mutationFn: async () => {
+      const code = form.code.trim().toUpperCase();
+      if (!code) throw new Error("Enter a code");
+      const amount = toKobo(form.amount);
+      if (!amount || amount <= 0) throw new Error("Enter a valid amount");
+      const { error } = await supabase.from("promo_codes").insert({
+        code,
+        amount_kobo: amount,
+        max_uses: form.maxUses ? Number(form.maxUses) : 0,
+        expires_at: form.expiresAt ? new Date(form.expiresAt).toISOString() : null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Promo code created");
+      setForm({ code: "", amount: "", maxUses: "", expiresAt: "" });
+      qc.invalidateQueries({ queryKey: ["admin-promos"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const toggleCode = useMutation({
+    mutationFn: async ({ id, active }: { id: string; active: boolean }) => {
+      const { error } = await supabase.from("promo_codes").update({ active }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-promos"] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <div className="space-y-4">
+      {isAdmin && (
+        <div className="space-y-2 rounded-2xl border border-border/60 p-3">
+          <p className="text-sm font-semibold">New promo code</p>
+          <div className="space-y-1.5">
+            <Label htmlFor="p-code">Code</Label>
+            <Input
+              id="p-code"
+              value={form.code}
+              onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
+              placeholder="WELCOME500"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="p-amount">Amount (₦)</Label>
+              <Input
+                id="p-amount"
+                inputMode="decimal"
+                value={form.amount}
+                onChange={(e) => setForm({ ...form, amount: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="p-max">Max users (0 = ∞)</Label>
+              <Input
+                id="p-max"
+                inputMode="numeric"
+                value={form.maxUses}
+                onChange={(e) => setForm({ ...form, maxUses: e.target.value })}
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="p-exp">Expires (optional)</Label>
+            <Input
+              id="p-exp"
+              type="datetime-local"
+              value={form.expiresAt}
+              onChange={(e) => setForm({ ...form, expiresAt: e.target.value })}
+            />
+          </div>
+          <Button className="w-full" onClick={() => createCode.mutate()} disabled={createCode.isPending}>
+            {createCode.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Create code
+          </Button>
+        </div>
+      )}
+
+      {codes.isLoading ? (
+        <Skeleton className="h-24 w-full" />
+      ) : !codes.data?.length ? (
+        <p className="py-8 text-center text-sm text-muted-foreground">No promo codes yet.</p>
+      ) : (
+        codes.data.map((c) => (
+          <div key={c.id} className="space-y-1 rounded-2xl border border-border/60 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-semibold">{c.code}</p>
+              <Badge variant={c.active ? "default" : "secondary"}>{c.active ? "Active" : "Disabled"}</Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {naira(c.amount_kobo)} · {c.uses_count}
+              {c.max_uses ? `/${c.max_uses}` : ""} used ·{" "}
+              {c.expires_at ? `expires ${new Date(c.expires_at).toLocaleString()}` : "no expiry"}
+            </p>
+            {isAdmin && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => toggleCode.mutate({ id: c.id, active: !c.active })}
+                disabled={toggleCode.isPending}
+              >
+                {c.active ? "Disable" : "Enable"}
+              </Button>
+            )}
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
