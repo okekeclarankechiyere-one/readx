@@ -189,9 +189,8 @@ function AuthPage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="su-pass">Password</Label>
-                  <Input
+                  <PasswordInput
                     id="su-pass"
-                    type="password"
                     autoComplete="new-password"
                     minLength={6}
                     required
@@ -202,6 +201,18 @@ function AuthPage() {
                 <div className="space-y-1.5">
                   <Label htmlFor="su-ref">Referral code (optional)</Label>
                   <Input id="su-ref" value={refCode} onChange={(e) => setRefCode(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="su-promo">Promo code (optional)</Label>
+                  <Input
+                    id="su-promo"
+                    placeholder="ENTER PROMO CODE"
+                    value={promoCode}
+                    onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                  />
+                  <p className="text-[0.7rem] text-muted-foreground">
+                    Valid codes credit real cash to your wallet on sign up.
+                  </p>
                 </div>
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
