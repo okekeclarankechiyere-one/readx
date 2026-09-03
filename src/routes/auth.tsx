@@ -50,6 +50,20 @@ function AuthPage() {
       ...(refCode ? { p_ref_code: refCode } : {}),
     });
     if (typeof window !== "undefined") localStorage.removeItem("luddy_ref");
+
+    const pending =
+      promoCode.trim() || (typeof window !== "undefined" ? localStorage.getItem("readx_promo") : null) || "";
+    if (pending) {
+      const { data: promo, error: promoError } = await supabase.rpc("redeem_promo_code", { p_code: pending });
+      if (promoError) {
+        toast.error(promoError.message);
+      } else {
+        const row = promo as { amount_kobo?: number } | null;
+        toast.success(`Promo applied — ${naira(row?.amount_kobo ?? 0)} added to your wallet`);
+      }
+      if (typeof window !== "undefined") localStorage.removeItem("readx_promo");
+    }
+
     await router.invalidate();
     const row = (Array.isArray(profile) ? profile[0] : profile) as { onboarded?: boolean } | null;
     navigate({ to: row && row.onboarded === false ? "/onboarding" : "/" });
