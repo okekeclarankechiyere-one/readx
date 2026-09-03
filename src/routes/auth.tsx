@@ -5,6 +5,8 @@ import { BookOpen, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/PasswordInput";
+import { naira } from "@/lib/format";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -31,6 +33,7 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [refCode, setRefCode] = useState("");
+  const [promoCode, setPromoCode] = useState("");
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -48,6 +51,20 @@ function AuthPage() {
       ...(refCode ? { p_ref_code: refCode } : {}),
     });
     if (typeof window !== "undefined") localStorage.removeItem("luddy_ref");
+
+    const pending =
+      promoCode.trim() || (typeof window !== "undefined" ? localStorage.getItem("readx_promo") : null) || "";
+    if (pending) {
+      const { data: promo, error: promoError } = await supabase.rpc("redeem_promo_code", { p_code: pending });
+      if (promoError) {
+        toast.error(promoError.message);
+      } else {
+        const row = promo as { amount_kobo?: number } | null;
+        toast.success(`Promo applied — ${naira(row?.amount_kobo ?? 0)} added to your wallet`);
+      }
+      if (typeof window !== "undefined") localStorage.removeItem("readx_promo");
+    }
+
     await router.invalidate();
     const row = (Array.isArray(profile) ? profile[0] : profile) as { onboarded?: boolean } | null;
     navigate({ to: row && row.onboarded === false ? "/onboarding" : "/" });
@@ -84,6 +101,9 @@ function AuthPage() {
     }
     const { data } = await supabase.auth.getSession();
     if (!data.session) {
+      if (promoCode.trim() && typeof window !== "undefined") {
+        localStorage.setItem("readx_promo", promoCode.trim());
+      }
       toast.success("Check your email to confirm your account");
       return;
     }
@@ -131,9 +151,8 @@ function AuthPage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="si-pass">Password</Label>
-                  <Input
+                  <PasswordInput
                     id="si-pass"
-                    type="password"
                     autoComplete="current-password"
                     required
                     value={password}
@@ -171,9 +190,8 @@ function AuthPage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="su-pass">Password</Label>
-                  <Input
+                  <PasswordInput
                     id="su-pass"
-                    type="password"
                     autoComplete="new-password"
                     minLength={6}
                     required
@@ -184,6 +202,18 @@ function AuthPage() {
                 <div className="space-y-1.5">
                   <Label htmlFor="su-ref">Referral code (optional)</Label>
                   <Input id="su-ref" value={refCode} onChange={(e) => setRefCode(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="su-promo">Promo code (optional)</Label>
+                  <Input
+                    id="su-promo"
+                    placeholder="ENTER PROMO CODE"
+                    value={promoCode}
+                    onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                  />
+                  <p className="text-[0.7rem] text-muted-foreground">
+                    Valid codes credit real cash to your wallet on sign up.
+                  </p>
                 </div>
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
