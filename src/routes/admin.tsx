@@ -227,7 +227,12 @@ function AdminPage({ isAdmin }: { isAdmin: boolean }) {
           <TabsTrigger value="money">Money</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
           <TabsTrigger value="reports">Reports</TabsTrigger>
+          <TabsTrigger value="promos">Promos</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="promos" className="mt-4">
+          <PromoCodes isAdmin={isAdmin} />
+        </TabsContent>
 
         <TabsContent value="overview" className="mt-4 space-y-4">
           {stats.isLoading ? (
