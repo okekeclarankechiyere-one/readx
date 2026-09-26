@@ -16,8 +16,10 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { naira, toKobo } from "@/lib/format";
-import { extractPdfText, splitIntoChapters, wordCount, type DraftChapter } from "@/lib/pdf-chapters";
+import { comicPages, extractPdfText, renderPdfPages, splitIntoChapters, wordCount, type DraftChapter } from "@/lib/pdf-chapters";
 import { titleChapters } from "@/lib/manuscript.functions";
+import { scanBook } from "@/lib/scanner.functions";
+import { useServerFn } from "@tanstack/react-start";
 
 export const Route = createFileRoute("/studio/book/$bookId")({
   head: () => ({
@@ -78,6 +80,7 @@ function EditBookPage() {
     is_free: true,
     price: "0",
     license: "ALL_RIGHTS_RESERVED",
+    format: "novel",
   });
 
   useEffect(() => {
@@ -94,6 +97,7 @@ function EditBookPage() {
       is_free: b.is_free,
       price: String((b.price_kobo ?? 0) / 100),
       license: b.license ?? "ALL_RIGHTS_RESERVED",
+      format: b.format ?? "novel",
     });
   }, [book.data]);
 
@@ -115,6 +119,7 @@ function EditBookPage() {
           is_free: form.is_free,
           price_kobo: form.is_free ? 0 : toKobo(form.price),
           license: form.license,
+          format: form.format,
         })
         .eq("id", bookId);
       if (error) throw error;
@@ -139,13 +144,18 @@ function EditBookPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const runScan = useServerFn(scanBook);
   const submitForReview = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.rpc("submit_book", { p_book_id: bookId });
       if (error) throw error;
+      toast.info("AI reviewer is scanning your work…");
+      return runScan({ data: { bookId } });
     },
-    onSuccess: () => {
-      toast.success("Submitted for review");
+    onSuccess: (r) => {
+      if (r.verdict === "approved") toast.success("Approved by the AI reviewer — your work is live!");
+      else if (r.verdict === "rejected") toast.error(`Not approved: ${r.reason ?? "see notes"}`, { duration: 10000 });
+      else toast.message(r.reason ?? "Submitted for review");
       qc.invalidateQueries();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -169,7 +179,9 @@ function EditBookPage() {
   const [draft, setDraft] = useState<DraftChapter[]>([]);
   const [importing, setImporting] = useState<string | null>(null);
 
+  const [pagesPer, setPagesPer] = useState("20");
   const analysePdf = async (file: File) => {
+    if (form.format === "comic") return analyseComic(file);
     try {
       setDraft([]);
       setImporting("Reading PDF…");
@@ -196,6 +208,38 @@ function EditBookPage() {
     }
   };
 
+  const analyseComic = async (file: File) => {
+    try {
+      setDraft([]);
+      setImporting("Rendering pages…");
+      const pages = await renderPdfPages(file, (p) => setImporting(`Rendering pages… ${Math.round(p * 100)}%`));
+      if (!pages.length) throw new Error("No pages found in that PDF");
+      const paths: string[] = [];
+      for (let i = 0; i < pages.length; i++) {
+        setImporting(`Uploading page ${i + 1} of ${pages.length}…`);
+        const path = `${user!.id}/${bookId}/${crypto.randomUUID()}.jpg`;
+        const { error } = await supabase.storage.from("comic-pages").upload(path, pages[i]!, { contentType: "image/jpeg" });
+        if (error) throw error;
+        paths.push(path);
+      }
+      const per = Math.max(1, Number(pagesPer) || 20);
+      const parts: DraftChapter[] = [];
+      for (let i = 0; i < paths.length; i += per) {
+        const chunk = paths.slice(i, i + per);
+        parts.push({
+          title: `Episode ${parts.length + 1}`,
+          content: chunk.map((p, j) => `![Page ${i + j + 1}](${p})`).join("\n"),
+        });
+      }
+      setDraft(parts);
+      toast.success(`${paths.length} pages organised into ${parts.length} episodes`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setImporting(null);
+    }
+  };
+
   const importChapters = useMutation({
     mutationFn: async () => {
       const start = (chapters.data?.length ?? 0) + 1;
@@ -204,7 +248,8 @@ function EditBookPage() {
         chapter_number: start + i,
         title: c.title.slice(0, 120),
         content: c.content,
-        word_count: wordCount(c.content),
+        word_count: form.format === "comic" ? comicPages(c.content).length : wordCount(c.content),
+        is_published: form.format === "comic" ? true : undefined,
       }));
       const { error } = await supabase.from("chapters").insert(rows);
       if (error) throw error;
@@ -335,6 +380,19 @@ function EditBookPage() {
               </div>
             )}
             <div className="space-y-1.5">
+              <Label htmlFor="b-format">Type</Label>
+              <select
+                id="b-format"
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={form.format}
+                onChange={(e) => setForm({ ...form, format: e.target.value })}
+              >
+                <option value="novel">Novel (text)</option>
+                <option value="comic">Comic (image pages)</option>
+              </select>
+              <p className="text-[0.7rem] text-muted-foreground">Comics must be added with the Automatic (PDF) upload.</p>
+            </div>
+            <div className="space-y-1.5">
               <Label htmlFor="b-license">Rights</Label>
               <select
                 id="b-license"
@@ -403,9 +461,19 @@ function EditBookPage() {
                     <Sparkles className="h-4 w-4 text-primary" /> AI manuscript import
                   </p>
                   <p className="mt-1 text-[0.7rem] text-muted-foreground">
-                    Upload your manuscript as a PDF. We extract the text, split it into chapters and let AI name them —
-                    then add them all to this draft.
+                    {form.format === "comic"
+                      ? "Comic mode: upload your comic PDF. Every page is kept as an image, in order, and grouped into episodes."
+                      : "Upload your manuscript as a PDF. We extract the text, split it into chapters and let AI name them — then add them all to this draft."}
                   </p>
+                  {form.format === "comic" && (
+                    <label className="mt-2 flex items-center gap-2 text-[0.7rem]">
+                      Pages per episode
+                      <Input className="h-8 w-20" inputMode="numeric" value={pagesPer} onChange={(e) => setPagesPer(e.target.value)} />
+                    </label>
+                  )}
+                  {b?.format !== form.format && (
+                    <p className="mt-2 text-[0.7rem] text-destructive">Save details first so the type change is kept.</p>
+                  )}
                   <Input
                     className="mt-3"
                     type="file"
@@ -436,8 +504,14 @@ function EditBookPage() {
                               setDraft(next);
                             }}
                           />
-                          <p className="mt-1.5 line-clamp-2 text-[0.7rem] text-muted-foreground">{c.content}</p>
-                          <p className="mt-1 text-[0.65rem] text-muted-foreground">{wordCount(c.content)} words</p>
+                          {form.format === "comic" ? (
+                            <p className="mt-1 text-[0.65rem] text-muted-foreground">{comicPages(c.content).length} pages</p>
+                          ) : (
+                            <>
+                              <p className="mt-1.5 line-clamp-2 text-[0.7rem] text-muted-foreground">{c.content}</p>
+                              <p className="mt-1 text-[0.65rem] text-muted-foreground">{wordCount(c.content)} words</p>
+                            </>
+                          )}
                         </div>
                       ))}
                     </div>

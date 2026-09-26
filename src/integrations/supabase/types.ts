@@ -52,6 +52,80 @@ export type Database = {
           },
         ]
       }
+      book_scans: {
+        Row: {
+          age_fit: string | null
+          author_id: string
+          book_id: string
+          chapter_count: number | null
+          completed_at: string | null
+          created_at: string
+          id: string
+          model: string | null
+          monetization: string | null
+          overall_score: number | null
+          price_fit: string | null
+          reason: string | null
+          report: Json | null
+          rule_violations: Json
+          suggested_age_rating: string | null
+          suggested_price_kobo: number | null
+          summary: string | null
+          verdict: string
+          word_count: number | null
+        }
+        Insert: {
+          age_fit?: string | null
+          author_id: string
+          book_id: string
+          chapter_count?: number | null
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          model?: string | null
+          monetization?: string | null
+          overall_score?: number | null
+          price_fit?: string | null
+          reason?: string | null
+          report?: Json | null
+          rule_violations?: Json
+          suggested_age_rating?: string | null
+          suggested_price_kobo?: number | null
+          summary?: string | null
+          verdict?: string
+          word_count?: number | null
+        }
+        Update: {
+          age_fit?: string | null
+          author_id?: string
+          book_id?: string
+          chapter_count?: number | null
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          model?: string | null
+          monetization?: string | null
+          overall_score?: number | null
+          price_fit?: string | null
+          reason?: string | null
+          report?: Json | null
+          rule_violations?: Json
+          suggested_age_rating?: string | null
+          suggested_price_kobo?: number | null
+          summary?: string | null
+          verdict?: string
+          word_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "book_scans_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookmarks: {
         Row: {
           book_id: string
@@ -106,6 +180,7 @@ export type Database = {
           created_at: string
           description: string
           featured: boolean
+          format: string
           genre: string
           id: string
           is_free: boolean
@@ -132,6 +207,7 @@ export type Database = {
           created_at?: string
           description?: string
           featured?: boolean
+          format?: string
           genre?: string
           id?: string
           is_free?: boolean
@@ -158,6 +234,7 @@ export type Database = {
           created_at?: string
           description?: string
           featured?: boolean
+          format?: string
           genre?: string
           id?: string
           is_free?: boolean
@@ -1061,6 +1138,14 @@ export type Database = {
         Returns: undefined
       }
       admin_stats: { Args: never; Returns: Json }
+      ai_moderate_book: {
+        Args: {
+          p_book_id: string
+          p_reason: string
+          p_status: Database["public"]["Enums"]["book_status"]
+        }
+        Returns: undefined
+      }
       author_stats: { Args: { p_author: string }; Returns: Json }
       become_author: { Args: never; Returns: undefined }
       can_access_book: {

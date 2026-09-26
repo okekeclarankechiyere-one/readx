@@ -78,3 +78,33 @@ function normalise(c: DraftChapter): DraftChapter {
 export function wordCount(s: string) {
   return s.trim() ? s.trim().split(/\s+/).length : 0;
 }
+
+/** Render every PDF page to a JPEG image (for comics). */
+export async function renderPdfPages(file: File, onProgress?: (p: number) => void): Promise<Blob[]> {
+  const pdfjs = await import("pdfjs-dist");
+  const worker = await import("pdfjs-dist/build/pdf.worker.mjs?url");
+  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+  const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+  const out: Blob[] = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i);
+    const base = page.getViewport({ scale: 1 });
+    const scale = Math.min(2, 1400 / base.width);
+    const vp = page.getViewport({ scale });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.floor(vp.width);
+    canvas.height = Math.floor(vp.height);
+    await page.render({ canvas, canvasContext: canvas.getContext("2d")!, viewport: vp }).promise;
+    const blob = await new Promise<Blob>((res, rej) =>
+      canvas.toBlob((b) => (b ? res(b) : rej(new Error("Could not render page"))), "image/jpeg", 0.85),
+    );
+    out.push(blob);
+    onProgress?.(i / doc.numPages);
+  }
+  return out;
+}
+
+/** Extract image page paths from a comic chapter's content. */
+export function comicPages(content: string): string[] {
+  return [...content.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map((m) => m[1]!);
+}
