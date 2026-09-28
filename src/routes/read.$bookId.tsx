@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { readingTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { readerThemeStyles, useReadingPrefs } from "@/hooks/useReadingPrefs";
+import { ComicPages } from "@/components/ComicPages";
 
 export const Route = createFileRoute("/read/$bookId")({
   head: () => ({
@@ -53,7 +54,7 @@ function ReaderPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("books")
-        .select("id,title,author_id,is_free,price_kobo,status")
+        .select("id,title,author_id,is_free,price_kobo,status,format")
         .eq("id", bookId)
         .maybeSingle();
       if (error) throw error;
@@ -321,9 +322,11 @@ function ReaderPage() {
             fontFamily: prefs.font === "serif" ? "Fraunces, Georgia, serif" : "Manrope, sans-serif",
           }}
         >
-          {paragraphs.map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
+          {book.data?.format === "comic" ? (
+            <ComicPages content={current?.content ?? ""} />
+          ) : (
+            paragraphs.map((p, i) => <p key={i}>{p}</p>)
+          )}
         </article>
       </main>
 
