@@ -249,7 +249,7 @@ function EditBookPage() {
         title: c.title.slice(0, 120),
         content: c.content,
         word_count: form.format === "comic" ? comicPages(c.content).length : wordCount(c.content),
-        is_published: form.format === "comic" ? true : undefined,
+        ...(form.format === "comic" ? { is_published: true } : {}),
       }));
       const { error } = await supabase.from("chapters").insert(rows);
       if (error) throw error;
