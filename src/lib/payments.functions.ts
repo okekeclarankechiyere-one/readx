@@ -53,10 +53,11 @@ export const createFlutterwaveDeposit = createServerFn({ method: "POST" })
 
 export const getDepositStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { reference: string }) => {
+  .inputValidator((input: { reference: string; redirectStatus?: string }) => {
     const reference = String(input?.reference ?? "").trim();
     if (!reference || reference.length > 128) throw new Error("Invalid reference");
-    return { reference };
+    const redirectStatus = String(input?.redirectStatus ?? "").toLowerCase().slice(0, 32);
+    return { reference, redirectStatus };
   })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -76,8 +77,26 @@ export const getDepositStatus = createServerFn({ method: "POST" })
       try {
         const { verifyByReference, settle } = await import("@/lib/flutterwave.server");
         const verified = await verifyByReference(data.reference);
+        const ageMs = Date.now() - new Date(row.created_at).getTime();
         if (verified && verified.status !== "pending") {
           await settle({ reference: data.reference, verified });
+          ({ data: row } = await read());
+        } else if (
+          !verified &&
+          (data.redirectStatus === "cancelled" || data.redirectStatus === "failed" || ageMs > 30 * 60 * 1000)
+        ) {
+          // No transaction exists at the provider: the checkout was abandoned or cancelled.
+          await settle({
+            reference: data.reference,
+            verified: {
+              status: "failed",
+              amountKobo: null,
+              currency: row.currency,
+              txRef: data.reference,
+              transactionId: null,
+              failureReason: data.redirectStatus === "cancelled" ? "Cancelled by user" : "Payment not completed",
+            },
+          });
           ({ data: row } = await read());
         }
       } catch (e) {

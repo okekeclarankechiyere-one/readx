@@ -110,9 +110,15 @@ function WalletPage() {
                   </p>
                 </div>
                 <Badge
-                  variant={d.status === "APPROVED" ? "default" : d.status === "REJECTED" ? "destructive" : "secondary"}
+                  variant={
+                    d.status === "APPROVED" || d.status === "SUCCESSFUL"
+                      ? "default"
+                      : ["REJECTED", "FAILED", "CANCELLED"].includes(d.status)
+                        ? "destructive"
+                        : "secondary"
+                  }
                 >
-                  {d.status}
+                  {d.status === "CANCELLED" ? "FAILED" : d.status}
                 </Badge>
               </div>
             ))}

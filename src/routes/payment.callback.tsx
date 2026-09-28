@@ -33,7 +33,7 @@ export const Route = createFileRoute("/payment/callback")({
 });
 
 function CallbackPage() {
-  const { tx_ref: reference } = Route.useSearch();
+  const { tx_ref: reference, status: redirectStatus } = Route.useSearch();
   const navigate = useNavigate();
   const fetchStatus = useServerFn(getDepositStatus);
 
@@ -41,10 +41,11 @@ function CallbackPage() {
     queryKey: ["payment-status", reference],
     enabled: !!reference,
     refetchInterval: (q) => (q.state.data?.status === "PENDING" ? 4000 : false),
-    queryFn: () => fetchStatus({ data: { reference: reference! } }),
+    queryFn: () => fetchStatus({ data: { reference: reference!, redirectStatus } }),
   });
 
-  const state = status.data?.status ?? (status.isError ? "FAILED" : "PENDING");
+  const raw = status.data?.status ?? (status.isError ? "FAILED" : "PENDING");
+  const state = raw === "CANCELLED" ? "FAILED" : raw;
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
@@ -77,7 +78,7 @@ function CallbackPage() {
         <>
           <XCircle className="h-12 w-12 text-destructive" />
           <h1 className="font-display text-xl font-bold">
-            {state === "CANCELLED" ? "Payment cancelled" : "Payment failed"}
+            Payment failed
           </h1>
           <p className="text-sm text-muted-foreground">
             Your payment was not completed. Your wallet has <span className="font-semibold">not</span> been credited.

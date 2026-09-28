@@ -1,11 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Check,
   Copy,
   Feather,
+  Loader2,
   LogOut,
+  Pencil,
   Shield,
   Sparkles,
   UserRound,
@@ -14,15 +16,14 @@ import {
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAuth } from "@/components/RequireAuth";
+import { UserAvatar } from "@/components/UserAvatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsStaff, useProfile, useSession, useWallet } from "@/hooks/useAuth";
 import { naira, timeAgo } from "@/lib/format";
+import { uploadFile } from "@/lib/storage";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -53,17 +54,7 @@ function ProfilePage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
 
-  const [fullName, setFullName] = useState("");
-  const [username, setUsername] = useState("");
-  const [bio, setBio] = useState("");
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!profile) return;
-    setFullName(profile.full_name ?? "");
-    setUsername(profile.username ?? "");
-    setBio(profile.bio ?? "");
-  }, [profile]);
 
   const referrals = useQuery({
     queryKey: ["referrals", user?.id],
@@ -78,20 +69,19 @@ function ProfilePage() {
     },
   });
 
-  const save = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase
-        .from("profiles")
-        .update({ full_name: fullName.trim(), username: username.trim().toLowerCase(), bio: bio.trim() })
-        .eq("id", user!.id);
+  const uploadAvatar = useMutation({
+    mutationFn: async (file: File) => {
+      if (!file.type.startsWith("image/")) throw new Error("Please choose an image");
+      if (file.size > 5 * 1024 * 1024) throw new Error("Image must be under 5MB");
+      const path = await uploadFile("avatars", user!.id, file);
+      const { error } = await supabase.from("profiles").update({ avatar_url: path }).eq("id", user!.id);
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Profile updated");
+      toast.success("Profile picture updated");
       qc.invalidateQueries({ queryKey: ["profile"] });
     },
-    onError: (e: Error) =>
-      toast.error(e.message.includes("duplicate") ? "That username is taken" : e.message),
+    onError: (e: Error) => toast.error(e.message),
   });
 
   const becomeAuthor = useMutation({
@@ -126,8 +116,24 @@ function ProfilePage() {
         <section className="glass relative overflow-hidden rounded-3xl p-5">
           <div className="absolute -left-8 -top-8 h-28 w-28 rounded-full bg-primary/20 blur-2xl" />
           <div className="relative flex items-center gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-              <UserRound className="h-8 w-8" />
+            <div className="relative shrink-0">
+              <UserAvatar path={profile?.avatar_url} className="h-16 w-16" />
+              <label
+                className="absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground"
+                aria-label="Change profile picture"
+              >
+                {uploadAvatar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Pencil className="h-3.5 w-3.5" />}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) uploadAvatar.mutate(f);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
             </div>
             <div className="min-w-0">
               <h2 className="font-display truncate text-lg font-black">
@@ -245,47 +251,18 @@ function ProfilePage() {
         </div>
       </section>
 
-      <section className="glass mt-4 rounded-3xl p-5">
-        <h3 className="font-display text-sm font-bold">Account details</h3>
-        <div className="mt-3 space-y-3">
-          <div>
-            <Label htmlFor="full_name">Full name</Label>
-            <Input
-              id="full_name"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className="mt-1"
-            />
-          </div>
-          <div>
-            <Label htmlFor="username">Username</Label>
-            <Input
-              id="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="mt-1"
-            />
-          </div>
-          <div>
-            <Label htmlFor="bio">Bio</Label>
-            <Textarea
-              id="bio"
-              rows={3}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder="Tell readers about yourself"
-              className="mt-1"
-            />
-          </div>
-          <Button
-            className="w-full"
-            disabled={save.isPending || !username.trim()}
-            onClick={() => save.mutate()}
-          >
-            {save.isPending ? "Saving…" : "Save changes"}
-          </Button>
-        </div>
-      </section>
+      <Link
+        to="/account"
+        className="glass mt-4 flex items-center gap-3 rounded-2xl p-4 text-sm font-semibold"
+      >
+        <UserRound className="h-4 w-4 text-primary" />
+        <span>
+          Account details
+          <span className="block text-[0.7rem] font-normal text-muted-foreground">
+            Edit your name, username and bio
+          </span>
+        </span>
+      </Link>
 
       <Button
         variant="ghost"
