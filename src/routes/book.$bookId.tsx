@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Bookmark, Check, Flag, Lock, Star, UserPlus, Users } from "lucide-react";
+import { BookOpen, Bookmark, Check, Download, Flag, Lock, Star, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
@@ -248,7 +248,7 @@ function BookDetail() {
 
   const author = b.profiles as unknown as { id: string; username: string; full_name: string; bio: string | null } | null;
   const owned = !!access.data;
-  const canRead = b.is_free || owned;
+  const canRead = b.is_free || owned || user?.id === b.author_id;
 
   return (
     <AppShell title={b.title}>
@@ -361,6 +361,40 @@ function BookDetail() {
               Fund wallet
             </Link>
           </p>
+        )}
+        {canRead && user && (
+          <Button
+            variant="outline"
+            className="relative mt-3 w-full rounded-full"
+            disabled={pdfProgress !== null}
+            onClick={async () => {
+              try {
+                setPdfProgress(0);
+                const { data, error } = await supabase
+                  .from("chapters")
+                  .select("chapter_number,title,content")
+                  .eq("book_id", bookId)
+                  .eq("is_published", true)
+                  .order("chapter_number");
+                if (error) throw error;
+                const { downloadBookPdf } = await import("@/lib/pdf-export");
+                await downloadBookPdf({
+                  title: b.title,
+                  author: author?.full_name || author?.username || "Unknown",
+                  format: (b as { format?: string }).format ?? "novel",
+                  chapters: data ?? [],
+                  onProgress: (p) => setPdfProgress(p),
+                });
+              } catch (e) {
+                toast.error(e instanceof Error ? e.message : "Download failed");
+              } finally {
+                setPdfProgress(null);
+              }
+            }}
+          >
+            <Download className="mr-1 h-4 w-4" />
+            {pdfProgress !== null ? `Preparing PDF… ${Math.round(pdfProgress * 100)}%` : "Download PDF"}
+          </Button>
         )}
       </section>
 
