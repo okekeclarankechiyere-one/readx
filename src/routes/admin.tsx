@@ -228,10 +228,15 @@ function AdminPage({ isAdmin }: { isAdmin: boolean }) {
           <TabsTrigger value="users">Users</TabsTrigger>
           <TabsTrigger value="reports">Reports</TabsTrigger>
           <TabsTrigger value="promos">Promos</TabsTrigger>
+          <TabsTrigger value="scanner">AI Scanner</TabsTrigger>
         </TabsList>
 
         <TabsContent value="promos" className="mt-4">
           <PromoCodes isAdmin={isAdmin} />
+        </TabsContent>
+
+        <TabsContent value="scanner" className="mt-4">
+          <AiScanner isAdmin={isAdmin} />
         </TabsContent>
 
         <TabsContent value="overview" className="mt-4 space-y-4">

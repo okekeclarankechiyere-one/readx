@@ -48,6 +48,7 @@ function BookDetail() {
   const [stars, setStars] = useState(5);
   const [reportReason, setReportReason] = useState("");
   const [payOpen, setPayOpen] = useState(false);
+  const [pdfProgress, setPdfProgress] = useState<number | null>(null);
 
 
   const book = useQuery({
