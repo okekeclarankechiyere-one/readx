@@ -1,10 +1,11 @@
 # Roadmap
 
-- [ ] Add profile photo upload with edit pencil on Me page
-- [ ] Move account details editing to a dedicated page linked from Me
-- [ ] Complete and verify automatic AI review on submission, admin guide, and review results
-- [ ] Add protected PDF downloads for free or purchased novels
-- [ ] Add WhatsApp support shortcut for +2348068031149
-- [ ] Complete comics creation, PDF image-page import, browsing, and reading
-- [ ] Mark cancelled deposits as failed
-- [ ] Validate build and primary flows
+- [x] Profile photo upload with edit pencil on Me page
+- [x] Account details on a dedicated page linked from Me
+- [x] Automatic AI review on submission, admin guide, and scan history
+- [x] PDF downloads for free or purchased novels/comics
+- [x] WhatsApp support popup (+2348068031149, 9am–9pm)
+- [x] Comics creation, PDF page import, Explore filter, reader
+- [x] Cancelled deposits marked as failed
+- [x] Author followers/following lists with profile photos
+- [ ] End-to-end test of payments and AI review with real submissions

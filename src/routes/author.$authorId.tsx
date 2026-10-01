@@ -1,4 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { UserAvatar } from "@/components/UserAvatar";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -88,6 +90,11 @@ function AuthorPage() {
   });
 
   const isMe = user?.id === authorId;
+  const [tab, setTab] = useState<"followers" | "following">("followers");
+  type FRow = {
+    created_at: string;
+    profiles: { id: string; full_name: string | null; username: string; avatar_url: string | null } | null;
+  };
 
   const followerList = useQuery({
     queryKey: ["follower-list", authorId],
@@ -100,10 +107,22 @@ function AuthorPage() {
         .order("created_at", { ascending: false })
         .limit(100);
       if (error) throw error;
-      return (data ?? []) as unknown as {
-        created_at: string;
-        profiles: { id: string; full_name: string | null; username: string } | null;
-      }[];
+      return (data ?? []) as unknown as FRow[];
+    },
+  });
+
+  const followingList = useQuery({
+    queryKey: ["following-list", authorId],
+    enabled: isMe,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("follows")
+        .select("created_at, profiles!follows_author_id_fkey(id,full_name,username,avatar_url)")
+        .eq("follower_id", authorId)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return (data ?? []) as unknown as FRow[];
     },
   });
 
@@ -143,9 +162,13 @@ function AuthorPage() {
         <>
           <section className="glass rounded-3xl p-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-secondary text-lg font-black">
-                {(author.data.full_name || author.data.username || "?").charAt(0).toUpperCase()}
-              </div>
+              {author.data.avatar_url ? (
+                <UserAvatar path={author.data.avatar_url} className="h-14 w-14 shrink-0 rounded-full" />
+              ) : (
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-secondary text-lg font-black">
+                  {(author.data.full_name || author.data.username || "?").charAt(0).toUpperCase()}
+                </div>
+              )}
               <div className="min-w-0 flex-1">
                 <h1 className="font-display truncate text-lg font-bold">
                   {author.data.full_name || author.data.username}
@@ -207,32 +230,50 @@ function AuthorPage() {
 
           {isMe && (
             <section className="mt-6">
-              <h2 className="font-display mb-3 text-base font-bold">
-                Followers {followerList.data?.length ? `(${followerList.data.length})` : ""}
-              </h2>
-              {followerList.isLoading ? (
-                <Skeleton className="h-16 w-full rounded-2xl" />
-              ) : followerList.data?.length ? (
-                <div className="space-y-2">
-                  {followerList.data.map((f) =>
-                    f.profiles ? (
-                      <div key={f.profiles.id} className="glass flex items-center gap-3 rounded-2xl p-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-bold">
-                          {(f.profiles.full_name || f.profiles.username || "?").charAt(0).toUpperCase()}
-                        </div>
+              <div className="mb-3 flex gap-2">
+                {(["followers", "following"] as const).map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => setTab(t)}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold capitalize ${
+                      tab === t ? "border-primary bg-primary/15 text-primary" : "border-border/70 text-muted-foreground"
+                    }`}
+                  >
+                    {t} ({(t === "followers" ? followerList.data : followingList.data)?.length ?? 0})
+                  </button>
+                ))}
+              </div>
+              {(() => {
+                const list = tab === "followers" ? followerList : followingList;
+                if (list.isLoading) return <Skeleton className="h-16 w-full rounded-2xl" />;
+                const rows = (list.data ?? []).filter((f) => f.profiles);
+                if (!rows.length)
+                  return (
+                    <p className="text-xs text-muted-foreground">
+                      {tab === "followers" ? "No followers yet." : "Not following anyone yet."}
+                    </p>
+                  );
+                return (
+                  <div className="space-y-2">
+                    {rows.map((f) => (
+                      <Link
+                        key={f.profiles!.id}
+                        to="/author/$authorId"
+                        params={{ authorId: f.profiles!.id }}
+                        className="glass flex items-center gap-3 rounded-2xl p-3"
+                      >
+                        <UserAvatar path={f.profiles!.avatar_url} className="h-9 w-9 shrink-0 rounded-full" />
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold">
-                            {f.profiles.full_name || f.profiles.username}
+                            {f.profiles!.full_name || f.profiles!.username}
                           </p>
-                          <p className="truncate text-[0.7rem] text-muted-foreground">@{f.profiles.username}</p>
+                          <p className="truncate text-[0.7rem] text-muted-foreground">@{f.profiles!.username}</p>
                         </div>
-                      </div>
-                    ) : null,
-                  )}
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">No followers yet.</p>
-              )}
+                      </Link>
+                    ))}
+                  </div>
+                );
+              })()}
             </section>
           )}
         </>

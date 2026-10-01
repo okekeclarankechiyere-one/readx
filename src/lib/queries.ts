@@ -22,10 +22,12 @@ export async function fetchApprovedBooks(opts: {
   free?: boolean;
   search?: string;
   limit?: number;
+  format?: "novel" | "comic";
 }) {
   let q = supabase.from("books").select(BOOK_SELECT).eq("status", "approved");
   if (opts.genre) q = q.eq("genre", opts.genre);
   if (opts.free !== undefined) q = q.eq("is_free", opts.free);
+  if (opts.format) q = q.eq("format" as never, opts.format as never);
   if (opts.search) q = q.or(`title.ilike.%${opts.search}%,description.ilike.%${opts.search}%`);
   q = q.order(opts.order ?? "created_at", { ascending: false }).limit(opts.limit ?? 20);
   const { data, error } = await q;

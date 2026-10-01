@@ -37,15 +37,17 @@ function Explore() {
   const navigate = Route.useNavigate();
   const [term, setTerm] = useState(q ?? "");
   const [priceFilter, setPriceFilter] = useState<"all" | "free" | "paid">("all");
+  const [format, setFormat] = useState<"all" | "novel" | "comic">("all");
 
   const genres = useQuery({ queryKey: ["genres"], queryFn: fetchGenres });
   const books = useQuery({
-    queryKey: ["explore", genre, q, priceFilter],
+    queryKey: ["explore", genre, q, priceFilter, format],
     queryFn: () =>
       fetchApprovedBooks({
         ...(genre ? { genre } : {}),
         ...(q ? { search: q } : {}),
         ...(priceFilter === "all" ? {} : { free: priceFilter === "free" }),
+        ...(format === "all" ? {} : { format }),
         order: "reads_count",
         limit: 60,
       }),
@@ -55,6 +57,12 @@ function Explore() {
     e.preventDefault();
     navigate({ to: ".", search: { ...(genre ? { genre } : {}), ...(term ? { q: term } : {}) } });
   }
+
+  const chip = (active: boolean) =>
+    cn(
+      "shrink-0 rounded-full border px-3 py-1.5 text-[0.7rem] font-semibold capitalize",
+      active ? "border-primary bg-primary/15 text-primary" : "border-border/70 bg-card text-muted-foreground",
+    );
 
   return (
     <AppShell title="Explore">
@@ -68,22 +76,22 @@ function Explore() {
         />
       </form>
 
-      <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        {(["all", "novel", "comic"] as const).map((f) => (
+          <button key={f} onClick={() => setFormat(f)} className={chip(format === f)}>
+            {f === "all" ? "All" : f === "novel" ? "Novels" : "Comics"}
+          </button>
+        ))}
+      </div>
+
+      <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {(["all", "free", "paid"] as const).map((p) => (
-          <button
-            key={p}
-            onClick={() => setPriceFilter(p)}
-            className={cn(
-              "shrink-0 rounded-full border px-3 py-1.5 text-[0.7rem] font-semibold capitalize",
-              priceFilter === p
-                ? "border-primary bg-primary/15 text-primary"
-                : "border-border/70 bg-card text-muted-foreground",
-            )}
-          >
+          <button key={p} onClick={() => setPriceFilter(p)} className={chip(priceFilter === p)}>
             {p}
           </button>
         ))}
       </div>
+
 
       <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <button
