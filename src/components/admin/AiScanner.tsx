@@ -74,7 +74,7 @@ export function AiScanner({ isAdmin }: { isAdmin: boolean }) {
 
   async function loadFile(f: File | undefined) {
     if (!f) return;
-    if (f.size > 200_000) return toast.error("Guide file must be under 200KB");
+    if (f.size > 200_000) { toast.error("Guide file must be under 200KB"); return; }
     setGuide(await f.text());
   }
 
