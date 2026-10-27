@@ -8,4 +8,5 @@
 - [x] Comics creation, PDF page import, Explore filter, reader
 - [x] Cancelled deposits marked as failed
 - [x] Author followers/following lists with profile photos
-- [ ] End-to-end test of payments and AI review with real submissions
+- [x] Fix error-page component type; typecheck clean; public flows verified in preview (home, explore incl. comics filter, auth, support popup, book detail pay gate)
+- [ ] End-to-end test of payments and AI review with real submissions (needs a signed-in preview session)
