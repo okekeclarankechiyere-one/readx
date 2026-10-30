@@ -1137,6 +1137,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_clear_transactions: { Args: never; Returns: undefined }
       admin_stats: { Args: never; Returns: Json }
       ai_moderate_book: {
         Args: {
@@ -1146,12 +1147,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      author_delete_book: { Args: { p_book_id: string }; Returns: undefined }
       author_stats: { Args: { p_author: string }; Returns: Json }
       become_author: { Args: never; Returns: undefined }
       can_access_book: {
         Args: { _book_id: string; _user_id: string }
         Returns: boolean
       }
+      clear_my_transactions: { Args: never; Returns: undefined }
       create_deposit: {
         Args: {
           p_amount_kobo: number
