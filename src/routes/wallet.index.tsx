@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, Banknote, Plus, Wallet as WalletIcon } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowDownLeft, ArrowUpRight, Banknote, Plus, Trash2, Wallet as WalletIcon } from "lucide-react";
+import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAuth } from "@/components/RequireAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,6 +9,18 @@ import { useSession, useWallet } from "@/hooks/useAuth";
 import { naira, timeAgo } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/wallet/")({
   head: () => ({
@@ -42,6 +55,19 @@ function WalletPage() {
       if (error) throw error;
       return data ?? [];
     },
+  });
+
+  const qc = useQueryClient();
+  const clearTxns = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc("clear_my_transactions");
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Transaction history cleared");
+      qc.invalidateQueries({ queryKey: ["txns", user?.id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   const deposits = useQuery({
@@ -127,7 +153,36 @@ function WalletPage() {
       )}
 
       <section className="mt-6">
-        <h2 className="font-display mb-2 text-sm font-bold">Transactions</h2>
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="font-display text-sm font-bold">Transactions</h2>
+          {!!txns.data?.length && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" size="sm" className="text-destructive">
+                  <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Clear all
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Clear your transaction history?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This permanently removes every entry from your transaction history. Your balance, earnings and
+                    purchases are not affected.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    onClick={() => clearTxns.mutate()}
+                  >
+                    Clear all
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
         {txns.isLoading ? (
           <div className="space-y-2">
             {[0, 1, 2].map((i) => (

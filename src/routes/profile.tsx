@@ -296,16 +296,53 @@ function ProfilePage() {
         </span>
       </Link>
 
-      <Button
-        variant="ghost"
-        className="mt-4 w-full text-destructive"
-        onClick={async () => {
-          await supabase.auth.signOut();
-          navigate({ to: "/auth" });
-        }}
-      >
-        <LogOut className="mr-2 h-4 w-4" /> Sign out
-      </Button>
+      <div className="mt-4 grid gap-2">
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="ghost" className="w-full text-destructive">
+              <LogOut className="mr-2 h-4 w-4" /> Sign out
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Sign out of ReadX?</AlertDialogTitle>
+              <AlertDialogDescription>
+                You can sign back in anytime with your email and password. Your library, wallet and drafts stay safe.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Stay signed in</AlertDialogCancel>
+              <AlertDialogAction onClick={handleSignOut}>Sign out</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="ghost" className="w-full text-destructive">
+              <Trash2 className="mr-2 h-4 w-4" /> Delete account
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete your account forever?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This permanently removes your profile, library, wallet balance, purchases, novels and earnings. Any
+                money left in your wallet is lost. This cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep my account</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={() => deleteAccount.mutate()}
+              >
+                Delete forever
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
     </AppShell>
   );
 }
