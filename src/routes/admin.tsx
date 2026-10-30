@@ -8,6 +8,7 @@ import {
   Flag,
   Loader2,
   Shield,
+  Trash2,
   TrendingUp,
   Users,
   Wallet,
@@ -32,6 +33,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { compact, naira, timeAgo, toKobo } from "@/lib/format";
 
 export const Route = createFileRoute("/admin")({
@@ -138,6 +150,21 @@ function AdminPage({ isAdmin }: { isAdmin: boolean }) {
         )
         .in("status", ["REQUESTED", "PROCESSING"])
         .order("created_at");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const adminTxns = useQuery({
+    queryKey: ["admin-txns"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("wallet_transactions")
+        .select(
+          "id,type,amount_kobo,description,created_at,profiles!wallet_transactions_user_id_fkey(username)",
+        )
+        .order("created_at", { ascending: false })
+        .limit(30);
       if (error) throw error;
       return data ?? [];
     },
@@ -337,6 +364,62 @@ function AdminPage({ isAdmin }: { isAdmin: boolean }) {
                   {d.failure_reason ? (
                     <p className="text-xs text-destructive">{d.failure_reason}</p>
                   ) : null}
+                </div>
+              ))
+            )}
+          </section>
+
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-sm font-bold uppercase tracking-wide text-muted-foreground">
+                Transaction history
+              </h2>
+              {isAdmin && !!adminTxns.data?.length && (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button size="sm" variant="ghost" className="text-destructive">
+                      <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Clear all
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Clear all transaction history?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This permanently removes every wallet transaction for every user. Balances and earnings are
+                        not affected. This cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        onClick={() => rpc.mutate({ fn: "admin_clear_transactions", args: {} })}
+                      >
+                        Clear everything
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+            </div>
+            {!adminTxns.data?.length ? (
+              <p className="text-sm text-muted-foreground">No transactions yet.</p>
+            ) : (
+              adminTxns.data.map((t) => (
+                <div
+                  key={t.id}
+                  className="flex items-center justify-between gap-2 rounded-2xl border border-border/60 p-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{t.description || t.type}</p>
+                    <p className="text-xs text-muted-foreground">
+                      @{t.profiles?.username} · {t.type.replaceAll("_", " ").toLowerCase()} · {timeAgo(t.created_at)}
+                    </p>
+                  </div>
+                  <p className={`text-sm font-bold ${t.amount_kobo >= 0 ? "text-emerald-400" : "text-destructive"}`}>
+                    {t.amount_kobo >= 0 ? "+" : "−"}
+                    {naira(Math.abs(t.amount_kobo))}
+                  </p>
                 </div>
               ))
             )}

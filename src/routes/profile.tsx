@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import {
   Check,
   Copy,
@@ -10,6 +11,7 @@ import {
   Pencil,
   Shield,
   Sparkles,
+  Trash2,
   UserRound,
   Users,
 } from "lucide-react";
@@ -17,8 +19,20 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAuth } from "@/components/RequireAuth";
 import { UserAvatar } from "@/components/UserAvatar";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsStaff, useProfile, useSession, useWallet } from "@/hooks/useAuth";
+import { deleteMyAccount } from "@/lib/account.functions";
 import { naira, timeAgo } from "@/lib/format";
 import { uploadFile } from "@/lib/storage";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -96,6 +110,24 @@ function ProfilePage() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const deleteAccountFn = useServerFn(deleteMyAccount);
+  const deleteAccount = useMutation({
+    mutationFn: async () => {
+      await deleteAccountFn();
+    },
+    onSuccess: async () => {
+      toast.success("Account deleted");
+      await supabase.auth.signOut();
+      navigate({ to: "/auth" });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    navigate({ to: "/auth" });
+  };
 
   const referralLink =
     typeof window !== "undefined" && profile
@@ -264,16 +296,53 @@ function ProfilePage() {
         </span>
       </Link>
 
-      <Button
-        variant="ghost"
-        className="mt-4 w-full text-destructive"
-        onClick={async () => {
-          await supabase.auth.signOut();
-          navigate({ to: "/auth" });
-        }}
-      >
-        <LogOut className="mr-2 h-4 w-4" /> Sign out
-      </Button>
+      <div className="mt-4 grid gap-2">
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="ghost" className="w-full text-destructive">
+              <LogOut className="mr-2 h-4 w-4" /> Sign out
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Sign out of ReadX?</AlertDialogTitle>
+              <AlertDialogDescription>
+                You can sign back in anytime with your email and password. Your library, wallet and drafts stay safe.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Stay signed in</AlertDialogCancel>
+              <AlertDialogAction onClick={handleSignOut}>Sign out</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="ghost" className="w-full text-destructive">
+              <Trash2 className="mr-2 h-4 w-4" /> Delete account
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete your account forever?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This permanently removes your profile, library, wallet balance, purchases, novels and earnings. Any
+                money left in your wallet is lost. This cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep my account</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={() => deleteAccount.mutate()}
+              >
+                Delete forever
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
     </AppShell>
   );
 }

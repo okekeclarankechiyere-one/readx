@@ -8,6 +8,13 @@
       "when": 1790385995579,
       "tag": "0000_ai_scanner_comics_avatars",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793341027944,
+      "tag": "0001_create_book_and_payment_rules",
+      "breakpoints": true
     }
   ]
 }
