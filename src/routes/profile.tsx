@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import {
   Check,
   Copy,
@@ -10,6 +11,7 @@ import {
   Pencil,
   Shield,
   Sparkles,
+  Trash2,
   UserRound,
   Users,
 } from "lucide-react";
@@ -17,8 +19,20 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAuth } from "@/components/RequireAuth";
 import { UserAvatar } from "@/components/UserAvatar";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsStaff, useProfile, useSession, useWallet } from "@/hooks/useAuth";
+import { deleteMyAccount } from "@/lib/account.functions";
 import { naira, timeAgo } from "@/lib/format";
 import { uploadFile } from "@/lib/storage";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -96,6 +110,24 @@ function ProfilePage() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const deleteAccountFn = useServerFn(deleteMyAccount);
+  const deleteAccount = useMutation({
+    mutationFn: async () => {
+      await deleteAccountFn();
+    },
+    onSuccess: async () => {
+      toast.success("Account deleted");
+      await supabase.auth.signOut();
+      navigate({ to: "/auth" });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    navigate({ to: "/auth" });
+  };
 
   const referralLink =
     typeof window !== "undefined" && profile
