@@ -9,4 +9,5 @@
 - [x] Cancelled deposits marked as failed
 - [x] Author followers/following lists with profile photos
 - [x] Fix error-page component type; typecheck clean; public flows verified in preview (home, explore incl. comics filter, auth, support popup, book detail pay gate)
+- [x] Maintenance/suspension enforcement, delete-account + sign-out popups, clear history (user + admin), 5-novels-per-day limit, author soft delete (buyers keep purchases)
 - [ ] End-to-end test of payments and AI review with real submissions (needs a signed-in preview session)
