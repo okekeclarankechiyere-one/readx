@@ -48,12 +48,26 @@ function GateScreen({
   );
 }
 
-function MaintenanceScreen() {
+function MaintenanceScreen({ signedIn }: { signedIn: boolean }) {
+  const navigate = useNavigate();
   return (
     <GateScreen
       icon={<Wrench className="h-7 w-7 text-primary" />}
       title="Under maintenance"
       body="ReadX is being improved right now. We'll be back shortly — please check again in a little while."
+      action={
+        signedIn ? (
+          <Button
+            variant="secondary"
+            onClick={async () => {
+              await supabase.auth.signOut();
+              navigate({ to: "/auth" });
+            }}
+          >
+            <LogOut className="mr-2 h-4 w-4" /> Sign out
+          </Button>
+        ) : undefined
+      }
     />
   );
 }
