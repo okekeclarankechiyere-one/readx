@@ -264,7 +264,8 @@ function EditBookPage() {
 
   const deleteBook = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("books").delete().eq("id", bookId);
+      // Soft delete: buyers keep the book in their library; it leaves Explore.
+      const { error } = await supabase.rpc("author_delete_book", { p_book_id: bookId });
       if (error) throw error;
     },
     onSuccess: () => {
