@@ -111,8 +111,9 @@ export function PlatformGate({ children }: { children: ReactNode }) {
   // Maintenance locks the app for everyone except staff; the sign-in page stays
   // reachable so staff can sign in and be recognised.
   if (maintenanceOn && !pathname.startsWith("/auth")) {
-    if (!user) return <MaintenanceScreen />;
-    if (!roles.isLoading && !isStaff) return <MaintenanceScreen />;
+    if (!user) return <MaintenanceScreen signedIn={false} />;
+    if (!roles.isLoading && !isStaff) return <MaintenanceScreen signedIn />;
+
   }
 
   return <>{children}</>;
