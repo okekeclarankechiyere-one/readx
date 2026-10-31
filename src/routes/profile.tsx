@@ -146,15 +146,17 @@ function ProfilePage() {
         <Skeleton className="h-28 w-full rounded-3xl" />
       ) : (
         <section className="glass relative overflow-hidden rounded-3xl p-5">
-          <div className="absolute -left-8 -top-8 h-28 w-28 rounded-full bg-primary/20 blur-2xl" />
-          <div className="relative flex items-center gap-4">
-            <div className="relative shrink-0">
-              <UserAvatar path={profile?.avatar_url} className="h-16 w-16" />
+          <div className="absolute -top-8 left-1/2 h-28 w-28 -translate-x-1/2 rounded-full bg-primary/20 blur-2xl" />
+          <div className="relative flex flex-col items-center text-center">
+            <div className="relative">
+              <div className="rounded-full bg-primary p-[3px] shadow-[0_0_24px_-4px_var(--primary)]">
+                <UserAvatar path={profile?.avatar_url} className="h-28 w-28 ring-0" />
+              </div>
               <label
-                className="absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground"
+                className="absolute -bottom-1 -right-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform active:scale-95"
                 aria-label="Change profile picture"
               >
-                {uploadAvatar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Pencil className="h-3.5 w-3.5" />}
+                {uploadAvatar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pencil className="h-4 w-4" />}
                 <input
                   type="file"
                   accept="image/*"
@@ -167,20 +169,18 @@ function ProfilePage() {
                 />
               </label>
             </div>
-            <div className="min-w-0">
-              <h2 className="font-display truncate text-lg font-black">
-                {profile?.full_name || profile?.username}
-              </h2>
-              <p className="truncate text-xs text-muted-foreground">@{profile?.username}</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {profile?.is_author && <Badge>Author</Badge>}
-                {roles.map((r) => (
-                  <Badge key={r} variant="secondary">
-                    {r.replace("_", " ")}
-                  </Badge>
-                ))}
-                <Badge variant="outline">Joined {timeAgo(profile?.created_at)}</Badge>
-              </div>
+            <h2 className="font-display mt-3 truncate text-2xl font-black">
+              {profile?.full_name || profile?.username}
+            </h2>
+            <p className="text-sm text-muted-foreground">@{profile?.username}</p>
+            <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+              {profile?.is_author && <Badge>Author</Badge>}
+              {roles.map((r) => (
+                <Badge key={r} variant="secondary">
+                  {r.replace("_", " ")}
+                </Badge>
+              ))}
+              <Badge variant="outline">Joined {timeAgo(profile?.created_at)}</Badge>
             </div>
           </div>
           <div className="relative mt-4 grid grid-cols-2 gap-3 text-xs">

@@ -247,7 +247,7 @@ function AdminPage({ isAdmin }: { isAdmin: boolean }) {
   return (
     <AppShell title="Admin">
       <Tabs defaultValue="overview">
-        <TabsList className="flex w-full overflow-x-auto">
+        <TabsList className="flex h-auto flex-wrap justify-start gap-1 rounded-2xl p-1">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="books">
             Books{pendingBooks.data?.length ? ` (${pendingBooks.data.length})` : ""}
