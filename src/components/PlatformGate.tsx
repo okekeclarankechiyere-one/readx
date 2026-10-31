@@ -48,12 +48,26 @@ function GateScreen({
   );
 }
 
-function MaintenanceScreen() {
+function MaintenanceScreen({ signedIn }: { signedIn: boolean }) {
+  const navigate = useNavigate();
   return (
     <GateScreen
       icon={<Wrench className="h-7 w-7 text-primary" />}
       title="Under maintenance"
       body="ReadX is being improved right now. We'll be back shortly — please check again in a little while."
+      action={
+        signedIn ? (
+          <Button
+            variant="secondary"
+            onClick={async () => {
+              await supabase.auth.signOut();
+              navigate({ to: "/auth" });
+            }}
+          >
+            <LogOut className="mr-2 h-4 w-4" /> Sign out
+          </Button>
+        ) : undefined
+      }
     />
   );
 }
@@ -97,8 +111,8 @@ export function PlatformGate({ children }: { children: ReactNode }) {
   // Maintenance locks the app for everyone except staff; the sign-in page stays
   // reachable so staff can sign in and be recognised.
   if (maintenanceOn && !pathname.startsWith("/auth")) {
-    if (!user) return <MaintenanceScreen />;
-    if (!roles.isLoading && !isStaff) return <MaintenanceScreen />;
+    if (!user) return <MaintenanceScreen signedIn={false} />;
+    if (!roles.isLoading && !isStaff) return <MaintenanceScreen signedIn />;
   }
 
   return <>{children}</>;
