@@ -113,7 +113,6 @@ export function PlatformGate({ children }: { children: ReactNode }) {
   if (maintenanceOn && !pathname.startsWith("/auth")) {
     if (!user) return <MaintenanceScreen signedIn={false} />;
     if (!roles.isLoading && !isStaff) return <MaintenanceScreen signedIn />;
-
   }
 
   return <>{children}</>;
