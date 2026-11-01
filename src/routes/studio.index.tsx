@@ -156,6 +156,30 @@ function StudioPage() {
         <StatCard icon={<BookOpen className="h-4 w-4" />} label="Books" value={String(s['books'] ?? 0)} />
         <StatCard icon={<Eye className="h-4 w-4" />} label="Reads" value={compact(Number(s['reads'] ?? 0))} />
         <StatCard icon={<Star className="h-4 w-4" />} label="Sales" value={compact(Number(s['sales'] ?? 0))} />
+        <Link
+          to="/author/$authorId"
+          params={{ authorId: user!.id }}
+          className="glass rounded-2xl p-3"
+        >
+          <p className="flex items-center gap-1.5 text-[0.7rem] text-muted-foreground">
+            <Users className="h-4 w-4" /> Followers
+          </p>
+          <p className="font-display mt-1 text-lg font-bold">
+            {compact(follows.data?.followers ?? 0)}
+          </p>
+        </Link>
+        <Link
+          to="/author/$authorId"
+          params={{ authorId: user!.id }}
+          className="glass rounded-2xl p-3"
+        >
+          <p className="flex items-center gap-1.5 text-[0.7rem] text-muted-foreground">
+            <UserPlus className="h-4 w-4" /> Following
+          </p>
+          <p className="font-display mt-1 text-lg font-bold">
+            {compact(follows.data?.following ?? 0)}
+          </p>
+        </Link>
       </div>
 
       <Button className="mt-5 w-full" onClick={() => createBook.mutate()} disabled={createBook.isPending}>
