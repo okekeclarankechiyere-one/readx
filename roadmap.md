@@ -10,4 +10,5 @@
 - [x] Author followers/following lists with profile photos
 - [x] Fix error-page component type; typecheck clean; public flows verified in preview (home, explore incl. comics filter, auth, support popup, book detail pay gate)
 - [x] Maintenance/suspension enforcement, delete-account + sign-out popups, clear history (user + admin), 5-novels-per-day limit, author soft delete (buyers keep purchases)
+- [x] Me page layout (Account details on top, Admin panel below Referrals), fully circular avatars, notifications Clear all, studio followers/following boxes, clearing history also clears deposits, follower notifications
 - [ ] End-to-end test of payments and AI review with real submissions (needs a signed-in preview session)

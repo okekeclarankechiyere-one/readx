@@ -11,7 +11,7 @@ export function UserAvatar({ path, className }: { path: string | null | undefine
     queryFn: () => signedUrl("avatars", path!, 3600),
   });
   return (
-    <div className={cn("flex items-center justify-center overflow-hidden rounded-2xl bg-primary/15 text-primary", className)}>
+    <div className={cn("flex items-center justify-center overflow-hidden rounded-full bg-primary/15 text-primary", className)}>
       {url.data ? (
         <img src={url.data} alt="Profile picture" className="h-full w-full object-cover" />
       ) : (

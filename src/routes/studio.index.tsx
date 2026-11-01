@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Coins, Eye, Feather, Loader2, Plus, Star } from "lucide-react";
+import { BookOpen, Coins, Eye, Feather, Loader2, Plus, Star, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAuth } from "@/components/RequireAuth";
@@ -68,6 +68,20 @@ function StudioPage() {
       const { data, error } = await supabase.rpc("author_stats", { p_author: user!.id });
       if (error) throw error;
       return (data ?? {}) as Record<string, number>;
+    },
+  });
+
+  const follows = useQuery({
+    queryKey: ["studio-follows", user?.id],
+    enabled: !!user && !!profile?.is_author,
+    queryFn: async () => {
+      const [{ count: followers, error: e1 }, { count: following, error: e2 }] = await Promise.all([
+        supabase.from("follows").select("*", { count: "exact", head: true }).eq("author_id", user!.id),
+        supabase.from("follows").select("*", { count: "exact", head: true }).eq("follower_id", user!.id),
+      ]);
+      if (e1) throw e1;
+      if (e2) throw e2;
+      return { followers: followers ?? 0, following: following ?? 0 };
     },
   });
 
@@ -142,6 +156,30 @@ function StudioPage() {
         <StatCard icon={<BookOpen className="h-4 w-4" />} label="Books" value={String(s['books'] ?? 0)} />
         <StatCard icon={<Eye className="h-4 w-4" />} label="Reads" value={compact(Number(s['reads'] ?? 0))} />
         <StatCard icon={<Star className="h-4 w-4" />} label="Sales" value={compact(Number(s['sales'] ?? 0))} />
+        <Link
+          to="/author/$authorId"
+          params={{ authorId: user!.id }}
+          className="glass rounded-2xl p-3"
+        >
+          <p className="flex items-center gap-1.5 text-[0.7rem] text-muted-foreground">
+            <Users className="h-4 w-4" /> Followers
+          </p>
+          <p className="font-display mt-1 text-lg font-bold">
+            {compact(follows.data?.followers ?? 0)}
+          </p>
+        </Link>
+        <Link
+          to="/author/$authorId"
+          params={{ authorId: user!.id }}
+          className="glass rounded-2xl p-3"
+        >
+          <p className="flex items-center gap-1.5 text-[0.7rem] text-muted-foreground">
+            <UserPlus className="h-4 w-4" /> Following
+          </p>
+          <p className="font-display mt-1 text-lg font-bold">
+            {compact(follows.data?.following ?? 0)}
+          </p>
+        </Link>
       </div>
 
       <Button className="mt-5 w-full" onClick={() => createBook.mutate()} disabled={createBook.isPending}>

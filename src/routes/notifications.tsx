@@ -1,11 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellOff, CheckCheck } from "lucide-react";
+import { BellOff, CheckCheck, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAuth } from "@/components/RequireAuth";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/useAuth";
 import { timeAgo } from "@/lib/format";
+import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -56,6 +68,17 @@ function NotificationsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
   });
 
+  const clearAll = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc("clear_my_notifications");
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Notifications cleared");
+      qc.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+
   const markOne = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("notifications").update({ read: true }).eq("id", id);
@@ -78,6 +101,38 @@ function NotificationsPage() {
         >
           <CheckCheck className="mr-2 h-4 w-4" /> Mark all {unread} as read
         </Button>
+      )}
+
+      {!!list.data?.length && (
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mb-3 w-full text-destructive"
+              disabled={clearAll.isPending}
+            >
+              <Trash2 className="mr-2 h-4 w-4" /> Clear all notifications
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Clear all notifications?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This removes every notification on your account, read and unread. This cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep them</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={() => clearAll.mutate()}
+              >
+                Clear all
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
 
       {list.isLoading ? (
