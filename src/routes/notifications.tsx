@@ -103,6 +103,38 @@ function NotificationsPage() {
         </Button>
       )}
 
+      {!!list.data?.length && (
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mb-3 w-full text-destructive"
+              disabled={clearAll.isPending}
+            >
+              <Trash2 className="mr-2 h-4 w-4" /> Clear all notifications
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Clear all notifications?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This removes every notification on your account, read and unread. This cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep them</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={() => clearAll.mutate()}
+              >
+                Clear all
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+
       {list.isLoading ? (
         <div className="space-y-2">
           {[0, 1, 2, 3].map((i) => (
