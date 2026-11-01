@@ -288,18 +288,14 @@ function ProfilePage() {
         </div>
       </section>
 
-      <Link
-        to="/account"
-        className="glass mt-4 flex items-center gap-3 rounded-2xl p-4 text-sm font-semibold"
-      >
-        <UserRound className="h-4 w-4 text-primary" />
-        <span>
-          Account details
-          <span className="block text-[0.7rem] font-normal text-muted-foreground">
-            Edit your name, username and bio
-          </span>
-        </span>
-      </Link>
+      {isStaff && (
+        <Link
+          to="/admin"
+          className="glass mt-4 flex items-center gap-3 rounded-2xl p-4 text-sm font-semibold"
+        >
+          <Shield className="h-4 w-4 text-primary" /> Admin panel
+        </Link>
+      )}
 
       <div className="mt-4 grid gap-2">
         <AlertDialog>
