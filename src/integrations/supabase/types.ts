@@ -1154,6 +1154,7 @@ export type Database = {
         Args: { _book_id: string; _user_id: string }
         Returns: boolean
       }
+      clear_my_notifications: { Args: never; Returns: undefined }
       clear_my_transactions: { Args: never; Returns: undefined }
       create_deposit: {
         Args: {
