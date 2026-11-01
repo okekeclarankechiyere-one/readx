@@ -67,6 +67,17 @@ function NotificationsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
   });
 
+  const clearAll = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc("clear_my_notifications");
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Notifications cleared");
+      qc.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+
   const markOne = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("notifications").update({ read: true }).eq("id", id);

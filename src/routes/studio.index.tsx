@@ -71,6 +71,20 @@ function StudioPage() {
     },
   });
 
+  const follows = useQuery({
+    queryKey: ["studio-follows", user?.id],
+    enabled: !!user && !!profile?.is_author,
+    queryFn: async () => {
+      const [{ count: followers, error: e1 }, { count: following, error: e2 }] = await Promise.all([
+        supabase.from("follows").select("*", { count: "exact", head: true }).eq("author_id", user!.id),
+        supabase.from("follows").select("*", { count: "exact", head: true }).eq("follower_id", user!.id),
+      ]);
+      if (e1) throw e1;
+      if (e2) throw e2;
+      return { followers: followers ?? 0, following: following ?? 0 };
+    },
+  });
+
   const becomeAuthor = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.rpc("become_author");
