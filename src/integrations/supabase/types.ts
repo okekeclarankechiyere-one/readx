@@ -408,6 +408,35 @@ export type Database = {
           },
         ]
       }
+      device_signals: {
+        Row: {
+          device_hash: string
+          first_seen: string
+          last_seen: string
+          user_id: string
+        }
+        Insert: {
+          device_hash: string
+          first_seen?: string
+          last_seen?: string
+          user_id: string
+        }
+        Update: {
+          device_hash?: string
+          first_seen?: string
+          last_seen?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "device_signals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       follows: {
         Row: {
           author_id: string

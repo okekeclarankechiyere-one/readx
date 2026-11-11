@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Device-abuse signals use a first-party pseudonymous install token hashed client-side and readable by the owner or staff; never collect hardware fingerprint attributes or automatically restrict accounts, to keep fraud review privacy-limited.
