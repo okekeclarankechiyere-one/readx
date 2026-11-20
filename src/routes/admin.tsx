@@ -6,6 +6,7 @@ import {
   Coins,
   Eye,
   Flag,
+  Fingerprint,
   Loader2,
   Shield,
   Trash2,
@@ -194,6 +195,19 @@ function AdminPage({ isAdmin }: { isAdmin: boolean }) {
         .limit(25);
       if (userSearch.trim()) q = q.ilike("username", `%${userSearch.trim()}%`);
       const { data, error } = await q;
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const deviceSignals = useQuery({
+    queryKey: ["admin-device-signals"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("device_signals")
+        .select("user_id,device_hash,first_seen,last_seen,profiles!device_signals_user_id_fkey(username,full_name)")
+        .order("last_seen", { ascending: false })
+        .limit(40);
       if (error) throw error;
       return data ?? [];
     },
@@ -562,6 +576,37 @@ function AdminPage({ isAdmin }: { isAdmin: boolean }) {
               </div>
             ))
           )}
+          <section className="mt-6 space-y-3">
+            <div>
+              <h3 className="flex items-center gap-2 text-sm font-semibold">
+                <Fingerprint className="h-4 w-4 text-primary" /> Device signals · Fraud review
+              </h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Pseudonymous browser identifiers only. These signals do not automatically restrict accounts.
+              </p>
+            </div>
+            {deviceSignals.isLoading ? (
+              <Skeleton className="h-20 w-full" />
+            ) : deviceSignals.isError ? (
+              <p className="text-xs text-destructive">Device signals could not be loaded.</p>
+            ) : deviceSignals.data?.length ? (
+              <div className="divide-y divide-border/60 rounded-xl border border-border/60 px-3">
+                {deviceSignals.data.map((signal) => (
+                  <div key={`${signal.user_id}-${signal.device_hash}`} className="flex items-center justify-between gap-3 py-3 text-xs">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{signal.profiles?.full_name || signal.profiles?.username || "User"}</p>
+                      <p className="truncate text-muted-foreground">
+                        @{signal.profiles?.username ?? "unknown"} · Device {signal.device_hash.slice(0, 10)}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-muted-foreground">Seen {timeAgo(signal.last_seen)}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">No device signals recorded yet.</p>
+            )}
+          </section>
         </TabsContent>
 
         <TabsContent value="reports" className="mt-4 space-y-3">

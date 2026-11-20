@@ -174,7 +174,7 @@ function ProfilePage() {
             </h2>
             <p className="text-sm text-muted-foreground">@{profile?.username}</p>
             <div className="mt-2 flex flex-wrap justify-center gap-1.5">
-              {profile?.is_author && <Badge>Author</Badge>}
+              {profile?.is_author && <Badge>User</Badge>}
               {roles.map((r) => (
                 <Badge key={r} variant="secondary">
                   {r.replace("_", " ")}

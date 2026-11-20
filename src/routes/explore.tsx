@@ -1,10 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { BookCard } from "@/components/BookCard";
+import { UserAvatar } from "@/components/UserAvatar";
 import { fetchApprovedBooks, fetchGenres } from "@/lib/queries";
+import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -40,6 +42,31 @@ function Explore() {
   const [format, setFormat] = useState<"all" | "novel" | "comic">("all");
 
   const genres = useQuery({ queryKey: ["genres"], queryFn: fetchGenres });
+  const authorSearch = useQuery({
+    queryKey: ["explore-authors", q],
+    enabled: !!q?.trim(),
+    queryFn: async () => {
+      const searchTerm = q?.trim();
+      if (!searchTerm) return [];
+      const [byName, byUsername] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("id,full_name,username,avatar_url")
+          .eq("is_author", true)
+          .ilike("full_name", `%${searchTerm}%`)
+          .limit(12),
+        supabase
+          .from("profiles")
+          .select("id,full_name,username,avatar_url")
+          .eq("is_author", true)
+          .ilike("username", `%${searchTerm}%`)
+          .limit(12),
+      ]);
+      if (byName.error) throw byName.error;
+      if (byUsername.error) throw byUsername.error;
+      return Array.from(new Map([...(byName.data ?? []), ...(byUsername.data ?? [])].map((author) => [author.id, author])).values());
+    },
+  });
   const books = useQuery({
     queryKey: ["explore", genre, q, priceFilter, format],
     queryFn: () =>
@@ -71,7 +98,7 @@ function Explore() {
         <Input
           value={term}
           onChange={(e) => setTerm(e.target.value)}
-          placeholder="Search titles and stories"
+          placeholder="Search books or authors"
           className="pl-9"
         />
       </form>
@@ -119,6 +146,37 @@ function Explore() {
         ))}
       </div>
 
+      {!!q?.trim() && (
+        <section className="mt-5">
+          <h2 className="font-display mb-3 text-base font-bold">Authors</h2>
+          {authorSearch.isLoading ? (
+            <div className="space-y-2">
+              {[0, 1].map((i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
+            </div>
+          ) : authorSearch.data?.length ? (
+            <div className="divide-y divide-border/60">
+              {authorSearch.data.map((author) => (
+                <Link
+                  key={author.id}
+                  to="/author/$authorId"
+                  params={{ authorId: author.id }}
+                  className="flex items-center gap-3 py-3"
+                >
+                  <UserAvatar path={author.avatar_url} className="h-11 w-11 shrink-0" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{author.full_name || author.username}</span>
+                    <span className="block truncate text-xs text-muted-foreground">@{author.username}</span>
+                  </span>
+                  <span className="text-xs font-medium text-primary">View profile</span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">No authors found for that name.</p>
+          )}
+        </section>
+      )}
+
       {books.isLoading ? (
         <div className="mt-5 grid grid-cols-3 gap-3">
           {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -126,9 +184,7 @@ function Explore() {
           ))}
         </div>
       ) : (books.data ?? []).length === 0 ? (
-        <p className="mt-8 text-center text-sm text-muted-foreground">
-          No books match that search yet.
-        </p>
+        <p className="mt-8 text-center text-sm text-muted-foreground">No books match that search yet.</p>
       ) : (
         <div className="mt-5 grid grid-cols-3 gap-3">
           {books.data!.map((b) => (

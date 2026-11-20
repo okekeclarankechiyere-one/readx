@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { SupportButton } from "@/components/SupportButton";
 import { PlatformGate } from "@/components/PlatformGate";
+import { DeviceSignalCapture } from "@/components/DeviceSignalCapture";
 
 function NotFoundComponent() {
   return (
@@ -141,6 +142,7 @@ function RootComponent() {
       <PlatformGate>
         <Outlet />
       </PlatformGate>
+      <DeviceSignalCapture />
       <SupportButton />
       <Toaster position="top-center" />
     </QueryClientProvider>
