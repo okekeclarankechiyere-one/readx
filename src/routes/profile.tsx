@@ -5,9 +5,11 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   Check,
   Copy,
+  ArrowUpRight,
   Feather,
   Loader2,
   LogOut,
+  MessageCircle,
   Pencil,
   Shield,
   Sparkles,
@@ -244,6 +246,21 @@ function ProfilePage() {
             </span>
           </span>
         </Link>
+      </section>
+
+      <section className="mt-4">
+        <h3 className="font-display text-sm font-bold">Release updates</h3>
+        <a
+          href="https://whatsapp.com/channel/0029VbEJh5RK0AwEi6L5y5H44"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Follow ReadX on WhatsApp"
+          className="glass mt-2 flex items-center gap-3 rounded-2xl p-4 text-sm font-semibold transition-colors hover:border-primary/50"
+        >
+          <MessageCircle className="h-5 w-5 text-primary" />
+          <span className="flex-1">WhatsApp channel</span>
+          <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
+        </a>
       </section>
 
       <section className="glass mt-4 rounded-3xl p-5">
