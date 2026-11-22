@@ -12,6 +12,7 @@ import {
   MessageCircle,
   Pencil,
   Shield,
+  Send,
   Sparkles,
   Trash2,
   UserRound,
@@ -259,6 +260,17 @@ function ProfilePage() {
         >
           <MessageCircle className="h-5 w-5 text-primary" />
           <span className="flex-1">WhatsApp channel</span>
+          <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
+        </a>
+        <a
+          href="https://t.me/readx_app"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Follow ReadX on Telegram"
+          className="glass mt-2 flex items-center gap-3 rounded-2xl p-4 text-sm font-semibold transition-colors hover:border-primary/50"
+        >
+          <Send className="h-5 w-5 text-primary" />
+          <span className="flex-1">Telegram channel</span>
           <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
         </a>
       </section>

@@ -15,5 +15,5 @@
 - [x] Add author name and username matches to Explore search, verified by opening a matching author profile
 - [x] Add pseudonymous device signals for fraud review only, without automatic restrictions; verified a 64-character hash was stored after sign-in
 - [x] Add official WhatsApp release-channel link to Me
-- [ ] Add Telegram release-channel link to Me (waiting for channel URL)
+- [x] Add official Telegram release-channel link to Me
 - [ ] End-to-end test of payments and AI review with real author content (needs a funded test account and a real submission)
