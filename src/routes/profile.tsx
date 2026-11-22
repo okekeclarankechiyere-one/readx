@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Check,
@@ -11,6 +11,7 @@ import {
   LogOut,
   MessageCircle,
   Pencil,
+  Share2,
   Shield,
   Send,
   Sparkles,
@@ -41,6 +42,13 @@ import { uploadFile } from "@/lib/storage";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -72,6 +80,17 @@ function ProfilePage() {
   const navigate = useNavigate();
 
   const [copied, setCopied] = useState(false);
+  const [referralLink, setReferralLink] = useState("");
+
+  useEffect(() => {
+    if (!profile?.referral_code) {
+      setReferralLink("");
+      return;
+    }
+    const link = new URL("/auth", window.location.origin);
+    link.searchParams.set("ref", profile.referral_code);
+    setReferralLink(link.toString());
+  }, [profile?.referral_code]);
 
   const referrals = useQuery({
     queryKey: ["referrals", user?.id],
@@ -132,10 +151,15 @@ function ProfilePage() {
     navigate({ to: "/auth" });
   };
 
-  const referralLink =
-    typeof window !== "undefined" && profile
-      ? `${window.location.origin}/auth?ref=${profile.referral_code}`
-      : "";
+  const shareText = "Join me on ReadX to discover stories and publish your own.";
+  const encodedReferralLink = encodeURIComponent(referralLink);
+  const encodedShareText = encodeURIComponent(shareText);
+  const referralShareTargets = [
+    { label: "WhatsApp", icon: MessageCircle, href: `https://wa.me/?text=${encodeURIComponent(`${shareText} ${referralLink}`)}` },
+    { label: "Telegram", icon: Send, href: `https://t.me/share/url?url=${encodedReferralLink}&text=${encodedShareText}` },
+    { label: "Facebook", icon: Share2, href: `https://www.facebook.com/sharer/sharer.php?u=${encodedReferralLink}` },
+    { label: "X", icon: Share2, href: `https://twitter.com/intent/tweet?text=${encodedShareText}&url=${encodedReferralLink}` },
+  ];
 
   const qualified = referrals.data?.filter((r) => r.qualified).length ?? 0;
   const earnedFromReferrals = (referrals.data ?? []).reduce(
@@ -292,14 +316,58 @@ function ProfilePage() {
             size="icon"
             aria-label="Copy referral link"
             onClick={async () => {
-              await navigator.clipboard.writeText(referralLink);
-              setCopied(true);
-              toast.success("Referral link copied");
-              setTimeout(() => setCopied(false), 2000);
+              try {
+                await navigator.clipboard.writeText(referralLink);
+                setCopied(true);
+                toast.success("Referral link copied");
+                setTimeout(() => setCopied(false), 2000);
+              } catch {
+                toast.error("Could not copy the referral link");
+              }
             }}
+            disabled={!referralLink}
           >
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
           </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="secondary" size="icon" aria-label="Share referral link" disabled={!referralLink}>
+                <Share2 className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Share your link</DropdownMenuLabel>
+              {referralShareTargets.map(({ label, icon: Icon, href }) => (
+                <DropdownMenuItem key={label} asChild>
+                  <a href={href} target="_blank" rel="noopener noreferrer">
+                    <Icon className="h-4 w-4" />
+                    {label}
+                  </a>
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuItem
+                onSelect={(event) => {
+                  event.preventDefault();
+                  if (typeof navigator.share !== "function") {
+                    toast.info("Choose a social app above to share your link");
+                    return;
+                  }
+                  void navigator.share({ title: "ReadX", text: shareText, url: referralLink }).catch((error: Error) => {
+                    if (error.name !== "AbortError") toast.error("Could not open the share menu");
+                  });
+                }}
+              >
+                <Share2 className="h-4 w-4" />
+                More options
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        <div className="mt-2 rounded-xl bg-background/40 px-3 py-2.5">
+          <p className="text-[0.7rem] text-muted-foreground">Your referral link</p>
+          <p className="mt-1 select-all break-all font-mono text-xs leading-relaxed">
+            {referralLink || "Preparing your link…"}
+          </p>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
           <div className="rounded-2xl bg-background/40 p-3">

@@ -16,4 +16,6 @@
 - [x] Add pseudonymous device signals for fraud review only, without automatic restrictions; verified a 64-character hash was stored after sign-in
 - [x] Add official WhatsApp release-channel link to Me
 - [x] Add official Telegram release-channel link to Me
-- [ ] End-to-end test of payments and AI review with real author content (needs a funded test account and a real submission)
+- [ ] Show only shared device identifiers across distinct users in the admin fraud-review list
+- [ ] Add referral URL autofill plus copy and social sharing options to the Me page
+- [ ] End-to-end test a purchase and AI review using a selected paid novel and a funded test account

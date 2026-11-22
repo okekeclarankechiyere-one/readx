@@ -46,6 +46,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { compact, naira, timeAgo, toKobo } from "@/lib/format";
+import { groupSharedDeviceSignals } from "@/lib/device-signal";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -203,13 +204,26 @@ function AdminPage({ isAdmin }: { isAdmin: boolean }) {
   const deviceSignals = useQuery({
     queryKey: ["admin-device-signals"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("device_signals")
-        .select("user_id,device_hash,first_seen,last_seen,profiles!device_signals_user_id_fkey(username,full_name)")
-        .order("last_seen", { ascending: false })
-        .limit(40);
-      if (error) throw error;
-      return data ?? [];
+      const pageSize = 1000;
+      const queryPage = (from: number) =>
+        supabase
+          .from("device_signals")
+          .select("user_id,device_hash,last_seen,profiles!device_signals_user_id_fkey(username,full_name)")
+          .order("last_seen", { ascending: false })
+          .range(from, from + pageSize - 1);
+      const rows: NonNullable<Awaited<ReturnType<typeof queryPage>>["data"]> = [];
+      let from = 0;
+
+      while (true) {
+        const { data, error } = await queryPage(from);
+        if (error) throw error;
+        const page = data ?? [];
+        rows.push(...page);
+        if (page.length < pageSize) break;
+        from += pageSize;
+      }
+
+      return groupSharedDeviceSignals(rows);
     },
   });
 
@@ -582,7 +596,7 @@ function AdminPage({ isAdmin }: { isAdmin: boolean }) {
                 <Fingerprint className="h-4 w-4 text-primary" /> Device signals · Fraud review
               </h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                Pseudonymous browser identifiers only. These signals do not automatically restrict accounts.
+                Only identifiers shared by multiple accounts appear here. Signals are for review and never automatically restrict accounts.
               </p>
             </div>
             {deviceSignals.isLoading ? (
@@ -591,20 +605,28 @@ function AdminPage({ isAdmin }: { isAdmin: boolean }) {
               <p className="text-xs text-destructive">Device signals could not be loaded.</p>
             ) : deviceSignals.data?.length ? (
               <div className="divide-y divide-border/60 rounded-xl border border-border/60 px-3">
-                {deviceSignals.data.map((signal) => (
-                  <div key={`${signal.user_id}-${signal.device_hash}`} className="flex items-center justify-between gap-3 py-3 text-xs">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{signal.profiles?.full_name || signal.profiles?.username || "User"}</p>
-                      <p className="truncate text-muted-foreground">
-                        @{signal.profiles?.username ?? "unknown"} · Device {signal.device_hash.slice(0, 10)}
-                      </p>
+                {deviceSignals.data.map((group) => (
+                  <div key={group.deviceHash} className="py-3 text-xs">
+                    <p className="font-semibold">Shared device · {group.users.length} accounts</p>
+                    <p className="mb-2 text-muted-foreground">Identifier {group.deviceHash.slice(0, 10)}</p>
+                    <div className="space-y-2">
+                      {group.users.map((signal) => (
+                        <div key={signal.user_id} className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate font-medium">
+                              {signal.profiles?.full_name || signal.profiles?.username || "User"}
+                            </p>
+                            <p className="truncate text-muted-foreground">@{signal.profiles?.username ?? "unknown"}</p>
+                          </div>
+                          <span className="shrink-0 text-muted-foreground">Seen {timeAgo(signal.last_seen)}</span>
+                        </div>
+                      ))}
                     </div>
-                    <span className="shrink-0 text-muted-foreground">Seen {timeAgo(signal.last_seen)}</span>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground">No device signals recorded yet.</p>
+              <p className="text-xs text-muted-foreground">No shared device identifiers to review.</p>
             )}
           </section>
         </TabsContent>
