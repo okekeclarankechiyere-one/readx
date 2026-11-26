@@ -19,3 +19,5 @@
 - [ ] Show only shared device identifiers across distinct users in the admin fraud-review list
 - [ ] Add referral URL autofill plus copy and social sharing options to the Me page
 - [ ] End-to-end test a purchase and AI review using a selected paid novel and a funded test account
+- [ ] Restore the built-in genre catalog after the database reset
+- [ ] Make the official WhatsApp/Telegram channels and customer support WhatsApp number editable in admin settings and database-backed
