@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Headset } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
-const WA_URL = "https://wa.me/2348068031149?text=Hello%20ReadX%20support";
+const SUPPORT_PHONE_FALLBACK = "+2348068031149";
 
 function lagosHour() {
   const h = new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Africa/Lagos" }).format(
@@ -15,6 +17,19 @@ function lagosHour() {
 export function SupportButton() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(false);
+  const { data: configuredPhone } = useQuery({
+    queryKey: ["platform-setting", "support_whatsapp_number"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("platform_settings")
+        .select("value")
+        .eq("key", "support_whatsapp_number")
+        .maybeSingle();
+      if (error) throw error;
+      return typeof data?.value === "string" ? data.value : SUPPORT_PHONE_FALLBACK;
+    },
+  });
+  const supportUrl = `https://wa.me/${(configuredPhone ?? SUPPORT_PHONE_FALLBACK).replace(/\D/g, "")}?text=Hello%20ReadX%20support`;
 
   useEffect(() => {
     if (!open) return;
@@ -60,7 +75,7 @@ export function SupportButton() {
               type="button"
               disabled={!active}
               onClick={() => {
-                window.open(WA_URL, "_blank", "noopener,noreferrer");
+                window.open(supportUrl, "_blank", "noopener,noreferrer");
                 setOpen(false);
               }}
               className={cn(

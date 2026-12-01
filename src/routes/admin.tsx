@@ -705,15 +705,28 @@ function SettingRow({
   onSave: (v: string) => void;
   saving: boolean;
 }) {
-  const [v, setV] = useState(value);
+  const inputValue = (() => {
+    try {
+      const parsed = JSON.parse(value) as unknown;
+      return typeof parsed === "string" ? parsed : value;
+    } catch {
+      return value;
+    }
+  })();
+  const [v, setV] = useState(inputValue);
+  const labels: Record<string, string> = {
+    whatsapp_channel_url: "WhatsApp release channel",
+    telegram_channel_url: "Telegram release channel",
+    support_whatsapp_number: "Customer support WhatsApp number",
+  };
   return (
     <div className="space-y-1.5 rounded-2xl border border-border/60 p-3">
       <Label htmlFor={settingKey} className="text-xs">
-        {settingKey}
+        {labels[settingKey] ?? settingKey}
       </Label>
       <div className="flex gap-2">
         <Input id={settingKey} value={v} onChange={(e) => setV(e.target.value)} />
-        <Button size="sm" onClick={() => onSave(v)} disabled={saving || v === value}>
+        <Button size="sm" onClick={() => onSave(v)} disabled={saving || v === inputValue}>
           Save
         </Button>
       </div>

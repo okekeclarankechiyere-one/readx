@@ -50,6 +50,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+const DEFAULT_WHATSAPP_CHANNEL = "https://whatsapp.com/channel/0029VbEJh5RK0AwEi6L5y5H44";
+const DEFAULT_TELEGRAM_CHANNEL = "https://t.me/readx_app";
+
 export const Route = createFileRoute("/profile")({
   head: () => ({
     meta: [
@@ -102,6 +105,23 @@ function ProfilePage() {
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
+    },
+  });
+
+  const releaseChannels = useQuery({
+    queryKey: ["readx-release-channels"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("platform_settings")
+        .select("key,value")
+        .in("key", ["whatsapp_channel_url", "telegram_channel_url"]);
+      if (error) throw error;
+      const whatsapp = data?.find((row) => row.key === "whatsapp_channel_url")?.value;
+      const telegram = data?.find((row) => row.key === "telegram_channel_url")?.value;
+      return {
+        whatsapp: typeof whatsapp === "string" && whatsapp ? whatsapp : DEFAULT_WHATSAPP_CHANNEL,
+        telegram: typeof telegram === "string" && telegram ? telegram : DEFAULT_TELEGRAM_CHANNEL,
+      };
     },
   });
 
@@ -276,7 +296,7 @@ function ProfilePage() {
       <section className="mt-4">
         <h3 className="font-display text-sm font-bold">Release updates</h3>
         <a
-          href="https://whatsapp.com/channel/0029VbEJh5RK0AwEi6L5y5H44"
+          href={releaseChannels.data?.whatsapp ?? DEFAULT_WHATSAPP_CHANNEL}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Follow ReadX on WhatsApp"
@@ -287,7 +307,7 @@ function ProfilePage() {
           <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
         </a>
         <a
-          href="https://t.me/readx_app"
+          href={releaseChannels.data?.telegram ?? DEFAULT_TELEGRAM_CHANNEL}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Follow ReadX on Telegram"

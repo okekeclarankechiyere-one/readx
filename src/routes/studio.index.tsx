@@ -104,8 +104,9 @@ function StudioPage() {
         .select("slug")
         .order("sort_order")
         .limit(1)
-        .single();
+        .maybeSingle();
       if (genreError) throw genreError;
+      if (!genre) throw new Error("No genres are available yet. Please try again later.");
       const { data, error } = await supabase
         .from("books")
         .insert({ author_id: user!.id, title: "Untitled novel", description: "", genre: genre.slug })
