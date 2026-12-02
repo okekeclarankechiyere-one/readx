@@ -1,5 +1,6 @@
 # Roadmap
 
+- [ ] Apply phone safe-area spacing to every page and fixed bottom control; verify at 360px
 - [x] Profile photo upload with edit pencil on Me page
 - [x] Account details on a dedicated page linked from Me
 - [x] Automatic AI review on submission, admin guide, and scan history
