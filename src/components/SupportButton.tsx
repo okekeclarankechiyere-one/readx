@@ -48,7 +48,7 @@ export function SupportButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Contact customer support"
-        className="fixed bottom-24 right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105"
+        className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105"
       >
         <Headset className="h-6 w-6" />
       </button>

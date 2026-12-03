@@ -49,6 +49,19 @@ function ReaderPage() {
   const { prefs, setPrefs } = useReadingPrefs();
   const skin = readerThemeStyles[prefs.theme];
 
+  useEffect(() => {
+    const root = document.documentElement;
+    const previousBackground = root.style.getPropertyValue("--safe-area-background");
+    root.style.setProperty("--safe-area-background", skin.bg);
+    return () => {
+      if (previousBackground) {
+        root.style.setProperty("--safe-area-background", previousBackground);
+      } else {
+        root.style.removeProperty("--safe-area-background");
+      }
+    };
+  }, [skin.bg]);
+
   const book = useQuery({
     queryKey: ["book", bookId],
     queryFn: async () => {
@@ -161,9 +174,9 @@ function ReaderPage() {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: skin.bg, color: skin.fg }}>
+    <div className="reader-page min-h-screen" style={{ background: skin.bg, color: skin.fg }}>
       <header
-        className="sticky top-0 z-40 border-b border-border/40 backdrop-blur-xl"
+        className="sticky top-[env(safe-area-inset-top)] z-40 border-b border-border/40 backdrop-blur-xl"
         style={{ background: `${skin.bg}e6`, color: skin.fg }}
       >
         <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 py-3">

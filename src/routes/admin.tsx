@@ -684,7 +684,7 @@ function AdminPage({ isAdmin }: { isAdmin: boolean }) {
       </Tabs>
 
       {rpc.isPending && (
-        <div className="fixed inset-x-0 bottom-24 flex justify-center">
+        <div className="fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] flex justify-center">
           <span className="flex items-center gap-2 rounded-full bg-card px-4 py-2 text-xs shadow-lg">
             <Loader2 className="h-3 w-3 animate-spin" /> Working…
           </span>

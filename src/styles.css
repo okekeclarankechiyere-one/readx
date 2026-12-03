@@ -61,6 +61,7 @@
 
 :root {
   --radius: 1rem;
+  --safe-area-background: var(--background);
   --background: oklch(0.16 0.014 55);
   --foreground: oklch(0.97 0.008 80);
   --card: oklch(0.21 0.016 55);
@@ -100,6 +101,7 @@
 }
 
 .light {
+  --safe-area-background: var(--background);
   --background: oklch(0.98 0.008 85);
   --foreground: oklch(0.2 0.02 55);
   --card: oklch(1 0 0);
@@ -125,8 +127,14 @@
     border-color: var(--color-border);
   }
 
+  html,
   body {
-    background-color: var(--color-background);
+    background-color: var(--safe-area-background, var(--color-background));
+  }
+
+  body {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;

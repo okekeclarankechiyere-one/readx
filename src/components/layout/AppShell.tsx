@@ -21,9 +21,9 @@ export function AppShell({
   const { isStaff } = useIsStaff();
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-background pb-[calc(6rem+env(safe-area-inset-bottom))]">
       {showHeader && (
-        <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur-xl">
+        <header className="sticky top-[env(safe-area-inset-top)] z-40 border-b border-border/60 bg-background/85 backdrop-blur-xl">
           <div className="mx-auto flex max-w-lg items-center justify-between gap-3 px-4 py-3">
             {title ? (
               <h1 className="font-display truncate text-lg font-bold">{title}</h1>
