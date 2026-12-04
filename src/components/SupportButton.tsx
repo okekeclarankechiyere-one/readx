@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useRouterState } from "@tanstack/react-router";
 import { Headset } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +18,7 @@ function lagosHour() {
 export function SupportButton() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(false);
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { data: configuredPhone } = useQuery({
     queryKey: ["platform-setting", "support_whatsapp_number"],
     queryFn: async () => {
@@ -48,7 +50,12 @@ export function SupportButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Contact customer support"
-        className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105"
+        className={cn(
+          "fixed right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105",
+          pathname === "/auth"
+            ? "top-[calc(1rem+env(safe-area-inset-top))]"
+            : "bottom-[calc(6rem+env(safe-area-inset-bottom))]",
+        )}
       >
         <Headset className="h-6 w-6" />
       </button>

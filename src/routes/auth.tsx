@@ -20,6 +20,8 @@ export const Route = createFileRoute("/auth")({
       },
       { property: "og:title", content: "Sign in to ReadX" },
       { property: "og:description", content: "Read, publish and earn on ReadX." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AuthPage,

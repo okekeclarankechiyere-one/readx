@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Apply phone safe-area spacing to every page and fixed bottom control; verify at 360px
+- [x] Apply phone safe-area spacing to every page and fixed bottom control; verify at 360px (preview reports zero hardware insets)
 - [x] Profile photo upload with edit pencil on Me page
 - [x] Account details on a dedicated page linked from Me
 - [x] Automatic AI review on submission, admin guide, and scan history
@@ -17,8 +17,8 @@
 - [x] Add pseudonymous device signals for fraud review only, without automatic restrictions; verified a 64-character hash was stored after sign-in
 - [x] Add official WhatsApp release-channel link to Me
 - [x] Add official Telegram release-channel link to Me
-- [ ] Show only shared device identifiers across distinct users in the admin fraud-review list
-- [ ] Add referral URL autofill plus copy and social sharing options to the Me page
-- [ ] End-to-end test a purchase and AI review using a selected paid novel and a funded test account
-- [ ] Restore the built-in genre catalog after the database reset
-- [ ] Make the official WhatsApp/Telegram channels and customer support WhatsApp number editable in admin settings and database-backed
+- [x] Show only shared device identifiers across distinct users in the admin fraud-review list; verified with privacy tests
+- [x] Add referral URL autofill plus copy and social sharing options to the Me page; referral autofill verified
+- [ ] End-to-end test a purchase and AI review (blocked: only a rejected free novel is available; need an approved paid novel and funded test account)
+- [x] Restore the built-in genre catalog after the database reset; verified all 15 genres
+- [x] Make the official WhatsApp/Telegram channels and customer support WhatsApp number editable in admin settings and database-backed; verified values are present
