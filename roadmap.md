@@ -22,3 +22,11 @@
 - [ ] End-to-end test a purchase and AI review (blocked: only a rejected free novel is available; need an approved paid novel and funded test account)
 - [x] Restore the built-in genre catalog after the database reset; verified all 15 genres
 - [x] Make the official WhatsApp/Telegram channels and customer support WhatsApp number editable in admin settings and database-backed; verified values are present
+- [ ] Audit and conclude safe-area spacing on every page, fixed control, and mobile scrolling content at 360px
+- [ ] Remove deleted and draft novels from the author's list, hide rejection reasons in Studio, and fix multi-field novel saving
+- [ ] Normalize extracted chapter text to preserve manual paragraphs while removing mid-sentence PDF line wraps
+- [ ] Return to the chapter list after saving or publishing a chapter
+- [ ] Add clear-all and press-and-hold deletion for admin scan and report history
+- [ ] Consolidate maintenance, support number, WhatsApp, and Telegram controls under Admin Settings; remove the nonfunctional Books section
+- [ ] Ensure wallet history clearing also removes promo redemption rows and all related transaction history
+- [ ] Remove the duplicate “Inspirationals” genre and verify genre deletion is safe for linked books
